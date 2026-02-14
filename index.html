@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Quest - Machine Learning Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ========== RESET & BASE ========== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#ffffff;--surface:#f4f6fb;--card:#f0f3fa;--accent:#6e8fde;
+  --accent2:#4caf82;--accent3:#e05555;--text:#1a1a2e;--muted:#5a6378;
+  --gold:#6e8fde;--radius:12px;
+}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,.section-title,.sim-header h2{font-family:'Playfair Display',serif}
+button{cursor:pointer;border:none;font-family:'Poppins',sans-serif;font-size:1rem}
+canvas{display:block}
+
+/* ========== TOP BAR ========== */
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;background:var(--surface);border-bottom:1px solid #d8dff0;display:flex;align-items:center;padding:0 24px;z-index:100;gap:16px}
+.topbar h1{font-size:1.1rem;color:var(--accent);letter-spacing:1px}
+.topbar .xp-bar{flex:1;max-width:300px;height:12px;background:#d8dff0;border-radius:6px;overflow:hidden;margin-left:auto}
+.topbar .xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .5s}
+.topbar .xp-text{font-size:.8rem;color:var(--muted);min-width:90px;text-align:right}
+.topbar .home-btn{background:var(--accent);color:#fff;padding:6px 14px;border-radius:8px;font-size:.85rem}
+.topbar .home-btn:hover{background:#5a7acc}
+
+/* ========== MAP SCREEN ========== */
+.screen{display:none;padding:76px 24px 24px}
+.screen.active{display:block}
+.map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;max-width:1100px;margin:0 auto}
+.map-card{background:var(--card);border-radius:var(--radius);padding:24px;cursor:pointer;border:2px solid transparent;transition:all .25s;position:relative;overflow:hidden}
+.map-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 30px rgba(110,143,222,.25)}
+.map-card.locked{opacity:.45;pointer-events:none}
+.map-card .badge{position:absolute;top:12px;right:12px;background:var(--accent2);color:#fff;font-size:.7rem;padding:3px 10px;border-radius:20px}
+.map-card .badge.gold{background:var(--accent);color:#fff}
+.map-card h3{font-size:1.15rem;margin-bottom:6px}
+.map-card p{font-size:.85rem;color:var(--muted);line-height:1.5}
+.map-card .icon{font-size:2.2rem;margin-bottom:10px;display:block}
+.section-title{text-align:center;margin:10px 0 28px;font-size:1.5rem;color:var(--gold)}
+.section-sub{text-align:center;color:var(--muted);margin-bottom:30px;font-size:.95rem}
+
+/* ========== SIMULATOR COMMON ========== */
+.sim-container{max-width:900px;margin:0 auto}
+.sim-header{text-align:center;margin-bottom:20px}
+.sim-header h2{font-size:1.5rem;margin-bottom:6px}
+.sim-header p{color:var(--muted);font-size:.9rem}
+.explain-box{background:var(--card);border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;padding:16px 20px;margin-bottom:20px;font-size:.92rem;line-height:1.65;color:#2a2a3e}
+.explain-box strong{color:var(--accent)}
+.sim-area{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:16px;min-height:200px;position:relative}
+.btn{padding:10px 24px;border-radius:8px;font-weight:600;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#5a7acc}
+.btn-success{background:var(--accent2);color:#fff}
+.btn-success:hover{background:#24a06e}
+.btn-outline{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent);color:#fff}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.score-banner{text-align:center;padding:12px;border-radius:var(--radius);margin-top:12px;font-weight:600}
+.score-banner.win{background:rgba(44,182,125,.15);color:var(--accent2)}
+.score-banner.info{background:rgba(110,143,222,.12);color:var(--accent)}
+
+/* ========== DRAG & DROP ========== */
+.drag-zone{display:flex;flex-wrap:wrap;gap:10px;min-height:60px;justify-content:center;padding:10px}
+.drag-item{background:var(--accent);color:#fff;padding:8px 16px;border-radius:20px;cursor:grab;user-select:none;font-size:.9rem;transition:transform .15s}
+.drag-item:active{transform:scale(1.08)}
+.drop-bucket{border:2px dashed #b8c6e6;border-radius:var(--radius);min-height:100px;padding:12px;flex:1;min-width:180px;text-align:center;transition:all .2s}
+.drop-bucket.over{border-color:var(--accent);background:rgba(110,143,222,.08)}
+.drop-bucket h4{margin-bottom:8px;font-size:.9rem;color:var(--muted)}
+.drop-bucket .drag-item{background:#8aa3d8}
+
+/* ========== CANVAS AREA ========== */
+.canvas-wrap{position:relative;width:100%;background:#e8ecf6;border-radius:var(--radius);overflow:hidden}
+.canvas-wrap canvas{width:100%;height:auto}
+
+/* ========== SLIDER ========== */
+.slider-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.slider-row label{font-size:.85rem;color:var(--muted);min-width:100px}
+.slider-row input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+.slider-row .val{font-size:.85rem;color:var(--gold);min-width:40px}
+
+/* ========== GRID WORLD ========== */
+.grid-world{display:inline-grid;gap:2px;margin:0 auto}
+.grid-cell{width:48px;height:48px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;transition:background .2s}
+
+/* ========== TREE VIS ========== */
+.tree-node{background:var(--accent);color:#fff;padding:6px 14px;border-radius:8px;display:inline-block;font-size:.8rem;margin:4px;cursor:pointer;transition:all .15s}
+.tree-node:hover{background:#5a7acc}
+.tree-node.leaf{background:var(--accent2)}
+.tree-node.leaf-bad{background:var(--accent3)}
+.tree-vis{text-align:center;overflow-x:auto}
+.tree-level{margin:6px 0;display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.tree-connector{width:2px;height:16px;background:#b8c6e6;margin:0 auto}
+
+/* ========== STEP INDICATOR ========== */
+.steps{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+.steps .dot{width:10px;height:10px;border-radius:50%;background:#c8d2e8}
+.steps .dot.active{background:var(--accent)}
+.steps .dot.done{background:var(--accent2)}
+
+/* ========== TERMINAL EMULATOR ========== */
+.terminal{background:#1a1a2e;border-radius:var(--radius);padding:16px;font-family:'Courier New',monospace;font-size:.9rem;color:#e0e0e0;min-height:200px;max-height:400px;overflow-y:auto}
+.terminal .term-line{margin:2px 0;white-space:pre-wrap;word-break:break-all}
+.terminal .term-line.cmd{color:#4caf82}
+.terminal .term-line.err{color:#e05555}
+.terminal .term-line.info{color:#6e8fde}
+.terminal .term-line.success{color:#4caf82;font-weight:600}
+.terminal .term-input-row{display:flex;align-items:center;margin-top:4px}
+.terminal .term-prompt{color:#4caf82;margin-right:6px;white-space:nowrap}
+.terminal .term-input{background:transparent;border:none;color:#e0e0e0;font-family:inherit;font-size:inherit;flex:1;outline:none;caret-color:#4caf82}
+
+/* ========== CODE EDITOR ========== */
+.code-editor{background:#1e1e2e;border-radius:var(--radius);padding:16px;font-family:'Courier New',monospace;font-size:.88rem;color:#e0e0e0;min-height:180px;position:relative;line-height:1.6}
+.code-editor .line-numbers{position:absolute;left:0;top:16px;width:36px;text-align:right;color:#555;font-size:.8rem;line-height:1.6;padding-right:6px;user-select:none}
+.code-editor textarea{background:transparent;border:none;color:#e0e0e0;font-family:inherit;font-size:inherit;width:100%;min-height:160px;resize:vertical;outline:none;padding-left:40px;line-height:1.6;tab-size:4}
+.code-editor .kw{color:#c678dd}
+.code-editor .fn{color:#61afef}
+.code-editor .str{color:#98c379}
+.code-editor .num{color:#d19a66}
+.code-editor .cm{color:#5c6370;font-style:italic}
+
+/* ========== LAYER CARDS ========== */
+.layer-palette{display:flex;flex-wrap:wrap;gap:8px;padding:10px;justify-content:center}
+.layer-card{background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px;cursor:grab;user-select:none;font-size:.88rem;font-weight:500;transition:transform .15s,box-shadow .15s;text-align:center;min-width:80px}
+.layer-card:active{transform:scale(1.06);box-shadow:0 4px 16px rgba(110,143,222,.35)}
+.layer-card.relu{background:#e8a838}
+.layer-card.sigmoid{background:#d35db0}
+.layer-card.softmax{background:#3db8a0}
+.layer-card.input-layer{background:#4caf82}
+.layer-card.output-layer{background:#e05555}
+.nn-pipeline{display:flex;align-items:center;gap:0;flex-wrap:wrap;padding:12px;min-height:80px;border:2px dashed #b8c6e6;border-radius:var(--radius);justify-content:center;background:rgba(110,143,222,.04)}
+.nn-pipeline.over{border-color:var(--accent);background:rgba(110,143,222,.1)}
+.nn-arrow{color:#b8c6e6;font-size:1.4rem;margin:0 2px;user-select:none}
+.shape-label{font-size:.72rem;color:var(--muted);text-align:center;margin-top:2px;font-family:'Courier New',monospace}
+
+/* ========== LIVE CHART ========== */
+.live-chart{background:#f4f6fb;border-radius:var(--radius);padding:8px;position:relative}
+.live-chart canvas{width:100%;height:auto;border-radius:8px}
+
+/* ========== CONFUSION MATRIX ========== */
+.conf-matrix{display:inline-grid;gap:2px;margin:10px auto}
+.conf-cell{width:60px;height:48px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:600;border-radius:4px}
+.conf-cell.header{background:transparent;color:var(--muted);font-size:.75rem;font-weight:400}
+.conf-cell.tp,.conf-cell.tn{background:rgba(76,175,130,.25);color:#2a7a55}
+.conf-cell.fp,.conf-cell.fn-cell{background:rgba(224,85,85,.2);color:#c04040}
+
+/* ========== DATA TABLE ========== */
+.data-table{width:100%;border-collapse:collapse;font-size:.82rem;margin:10px 0}
+.data-table th{background:var(--accent);color:#fff;padding:6px 10px;font-weight:500}
+.data-table td{padding:5px 10px;border-bottom:1px solid #e0e4ee;text-align:center}
+.data-table tr.train-row{background:rgba(76,175,130,.08)}
+.data-table tr.test-row{background:rgba(110,143,222,.08)}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:600px){
+  .map-grid{grid-template-columns:1fr}
+  .drop-bucket{min-width:100%}
+  .grid-cell{width:36px;height:36px;font-size:1rem}
+  .topbar h1{font-size:.9rem}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <button class="home-btn" onclick="showScreen('map')">Map</button>
+  <h1>ML QUEST</h1>
+  <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+  <span class="xp-text" id="xpText">0 / 2000 XP</span>
+</div>
+
+<!-- MAP SCREEN -->
+<div class="screen active" id="screen-map">
+  <h2 class="section-title">Your Learning Adventure</h2>
+  <p class="section-sub">Complete simulators to earn XP and unlock new concepts!</p>
+  <div class="map-grid" id="mapGrid"></div>
+</div>
+
+<!-- SIMULATOR SCREENS (one per module) -->
+<div class="screen" id="screen-sim">
+  <div class="sim-container" id="simContainer"></div>
+</div>
+
+<script>
+// ============================
+// STATE
+// ============================
+const state = {
+  xp: parseInt(localStorage.getItem('mlq_xp')||'0'),
+  completed: JSON.parse(localStorage.getItem('mlq_done')||'[]'),
+};
+function save(){
+  localStorage.setItem('mlq_xp', state.xp);
+  localStorage.setItem('mlq_done', JSON.stringify(state.completed));
+}
+function addXP(n){
+  state.xp+=n; save(); updateXP();
+}
+function markDone(id){
+  if(!state.completed.includes(id)){state.completed.push(id);save();}
+  updateMap();
+}
+function updateXP(){
+  const pct = Math.min(state.xp/2000*100,100);
+  document.getElementById('xpFill').style.width=pct+'%';
+  document.getElementById('xpText').textContent=state.xp+' / 2000 XP';
+}
+
+// ============================
+// MODULES DEFINITION
+// ============================
+const modules = [
+  {id:'sup_intro',icon:'🏫',title:'What is Supervised Learning?',desc:'Learn how machines learn from examples, just like a teacher showing flashcards.',cat:'Types of ML',xp:60,req:[]},
+  {id:'classification',icon:'🎯',title:'Classification Simulator',desc:'Sort animals into groups! See how a computer learns to tell cats from dogs.',cat:'ML Techniques',xp:100,req:['sup_intro']},
+  {id:'regression',icon:'📈',title:'Regression Simulator',desc:'Draw a magic line that predicts the future! Fit a line through scattered dots.',cat:'ML Techniques',xp:100,req:['sup_intro']},
+  {id:'unsup_intro',icon:'🔍',title:'What is Unsupervised Learning?',desc:'Discover hidden groups in data without anyone telling you what to look for.',cat:'Types of ML',xp:60,req:[]},
+  {id:'clustering',icon:'🫧',title:'Clustering Simulator',desc:'Group colorful dots that belong together, like sorting your toys by color.',cat:'ML Techniques',xp:100,req:['unsup_intro']},
+  {id:'anomaly',icon:'🕵️',title:'Anomaly Detection Simulator',desc:'Find the sneaky odd-one-out! Learn to spot things that don\'t belong.',cat:'ML Techniques',xp:100,req:['unsup_intro']},
+  {id:'rl_intro',icon:'🤖',title:'Reinforcement Learning Simulator',desc:'Help a robot find treasure! It learns from rewards and mistakes.',cat:'Types of ML',xp:120,req:[]},
+  {id:'decision_tree',icon:'🌳',title:'Decision Trees Simulator',desc:'Build a tree of yes/no questions to figure out what something is.',cat:'Core Concepts',xp:120,req:['classification']},
+  {id:'loss_fn',icon:'📏',title:'Learning Criterion Simulator',desc:'How does a computer know when it\'s wrong? Measure its mistakes!',cat:'Core Concepts',xp:100,req:['regression']},
+  {id:'optimization',icon:'⛰️',title:'Optimization Simulator',desc:'Help a ball roll downhill to find the best answer, like a marble finding the valley.',cat:'Core Concepts',xp:120,req:['loss_fn']},
+  {id:'terminal_sim',icon:'💻',title:'Terminal & Environment Setup',desc:'Learn the command line: create virtual environments, install packages, and run Python scripts.',cat:'Advanced: Real-World ML',xp:100,req:['optimization']},
+  {id:'tensor_sim',icon:'🧮',title:'Tensor Operations',desc:'Create, reshape, and do math with tensors — the building blocks of all neural networks.',cat:'Advanced: Real-World ML',xp:120,req:['terminal_sim']},
+  {id:'dataset_sim',icon:'📊',title:'Data Pipeline',desc:'Load a dataset, split into train/test, and normalize — essential data prep skills.',cat:'Advanced: Real-World ML',xp:100,req:['tensor_sim']},
+  {id:'nn_builder',icon:'🧠',title:'Neural Network Builder',desc:'Drag-and-drop layers to build a neural network and watch tensor shapes flow through.',cat:'Advanced: Real-World ML',xp:140,req:['dataset_sim']},
+  {id:'training_loop',icon:'🔄',title:'Training Loop Simulator',desc:'Step through forward pass, loss, backward pass, and weight updates — the heart of ML.',cat:'Advanced: Real-World ML',xp:150,req:['nn_builder']},
+  {id:'full_pipeline',icon:'🚀',title:'Full ML Pipeline Challenge',desc:'Combine everything: load data, build model, train, and evaluate end-to-end.',cat:'Advanced: Real-World ML',xp:180,req:['training_loop']},
+];
+
+// ============================
+// MAP
+// ============================
+function updateMap(){
+  const grid=document.getElementById('mapGrid');
+  grid.innerHTML='';
+  const cats=['Types of ML','ML Techniques','Core Concepts','Advanced: Real-World ML'];
+  cats.forEach(cat=>{
+    const mods=modules.filter(m=>m.cat===cat);
+    const sec=document.createElement('div');
+    sec.style.gridColumn='1/-1';
+    sec.innerHTML=`<h3 style="color:var(--muted);margin:18px 0 8px;font-size:1rem;border-bottom:1px solid #d8dff0;padding-bottom:6px">${cat}</h3>`;
+    grid.appendChild(sec);
+    mods.forEach(m=>{
+      const unlocked=m.req.every(r=>state.completed.includes(r));
+      const done=state.completed.includes(m.id);
+      const card=document.createElement('div');
+      card.className='map-card'+(unlocked?'':' locked');
+      card.innerHTML=`
+        <span class="icon">${m.icon}</span>
+        ${done?'<span class="badge gold">DONE ✓</span>':(unlocked?`<span class="badge">${m.xp} XP</span>`:'')}
+        <h3>${m.title}</h3>
+        <p>${m.desc}</p>
+        ${!unlocked?'<p style="margin-top:8px;font-size:.8rem;color:var(--accent3)">🔒 Complete prerequisites first</p>':''}
+      `;
+      if(unlocked) card.onclick=()=>launchSim(m.id);
+      grid.appendChild(card);
+    });
+  });
+}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='map')updateMap();
+}
+
+function launchSim(id){
+  showScreen('sim');
+  const container=document.getElementById('simContainer');
+  container.innerHTML='<p style="text-align:center;color:var(--muted)">Loading simulator...</p>';
+  const launcher = sims[id];
+  if(launcher) launcher(container);
+}
+
+// ============================
+// UTILITY HELPERS
+// ============================
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e;}
+
+// ============================
+// SIMULATORS
+// ============================
+const sims = {};
+
+// -------- SUPERVISED INTRO --------
+sims.sup_intro = (box) => {
+  box.innerHTML=`
+    <div class="sim-header"><h2>🏫 What is Supervised Learning?</h2></div>
+    <div class="explain-box">
+      <strong>Imagine this:</strong> You have a big box of photos. Your teacher looks at each photo and writes a label: "cat" or "dog".<br><br>
+      <strong>Supervised Learning</strong> is when we show a computer lots of examples <em>with the right answers</em>, so it can learn the pattern and guess correctly on new examples it has never seen!<br><br>
+      Think of it like flashcards: you study the question AND the answer together.
+    </div>
+    <div class="sim-area">
+      <p style="text-align:center;margin-bottom:16px;color:var(--muted)">Mini-quiz: Drag each example to the right box!</p>
+      <div class="drag-zone" id="sup-items"></div>
+      <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap">
+        <div class="drop-bucket" id="sup-yes"><h4>✅ Supervised Learning</h4></div>
+        <div class="drop-bucket" id="sup-no"><h4>❌ NOT Supervised Learning</h4></div>
+      </div>
+      <div id="sup-result"></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="supCheck()">Check Answers</button></div>
+  `;
+  const items=[
+    {t:'Teaching a dog tricks with treats',ans:'yes'},
+    {t:'A kid sorting Legos by color alone',ans:'no'},
+    {t:'Studying flashcards with answers',ans:'yes'},
+    {t:'Exploring a forest with no map',ans:'no'},
+    {t:'A teacher grading homework',ans:'yes'},
+    {t:'Letting a robot explore randomly',ans:'no'},
+  ];
+  const zone=document.getElementById('sup-items');
+  shuffle(items).forEach((it,i)=>{
+    const d=el('div','drag-item');d.textContent=it.t;d.draggable=true;d.dataset.ans=it.ans;d.dataset.id='si'+i;
+    d.ondragstart=e=>e.dataTransfer.setData('text',d.dataset.id+'|'+d.dataset.ans+'|'+d.textContent);
+    zone.appendChild(d);
+  });
+  ['sup-yes','sup-no'].forEach(bid=>{
+    const b=document.getElementById(bid);
+    b.ondragover=e=>{e.preventDefault();b.classList.add('over');};
+    b.ondragleave=()=>b.classList.remove('over');
+    b.ondrop=e=>{
+      e.preventDefault();b.classList.remove('over');
+      const [id,ans,txt]=e.dataTransfer.getData('text').split('|');
+      const orig=document.querySelector(`.drag-item[data-id="${id}"]`);
+      if(orig)orig.remove();
+      const d=el('div','drag-item');d.textContent=txt;d.dataset.ans=ans;d.draggable=true;d.dataset.id=id;
+      d.ondragstart=ev=>ev.dataTransfer.setData('text',id+'|'+ans+'|'+txt);
+      b.appendChild(d);
+    };
+  });
+  window.supCheck=()=>{
+    let correct=0,total=0;
+    ['sup-yes','sup-no'].forEach(bid=>{
+      const expect=bid==='sup-yes'?'yes':'no';
+      document.getElementById(bid).querySelectorAll('.drag-item').forEach(d=>{total++;if(d.dataset.ans===expect)correct++;});
+    });
+    const res=document.getElementById('sup-result');
+    if(total<6){res.innerHTML='<div class="score-banner info">Drag all 6 items first!</div>';return;}
+    if(correct===6){res.innerHTML='<div class="score-banner win">Perfect! +60 XP 🎉</div>';addXP(60);markDone('sup_intro');}
+    else res.innerHTML=`<div class="score-banner info">${correct}/6 correct — try again!</div>`;
+  };
+};
+
+// -------- CLASSIFICATION --------
+sims.classification = (box) => {
+  const animals=[
+    {name:'🐱 Cat',c:'pet'},{name:'🐶 Dog',c:'pet'},{name:'🐹 Hamster',c:'pet'},
+    {name:'🐻 Bear',c:'wild'},{name:'🦁 Lion',c:'wild'},{name:'🐺 Wolf',c:'wild'},
+    {name:'🐰 Rabbit',c:'pet'},{name:'🐯 Tiger',c:'wild'},
+  ];
+  let phase=0, trainingData=[], testItems=[];
+
+  function render(){
+    if(phase===0) renderTrain();
+    else if(phase===1) renderTest();
+    else renderResult();
+  }
+
+  function renderTrain(){
+    const sh=shuffle(animals).slice(0,6);
+    trainingData=sh;
+    box.innerHTML=`
+      <div class="sim-header"><h2>🎯 Classification Simulator</h2><p>Phase 1: Train the computer!</p></div>
+      <div class="explain-box">
+        <strong>Classification</strong> is like sorting things into buckets. Imagine you have a pile of animals and two boxes: "Pet" and "Wild".<br><br>
+        First, we <strong>train</strong> the computer by showing it examples with the correct labels. Drag each animal to its correct box!
+      </div>
+      <div class="steps"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div class="drag-zone" id="clf-items"></div>
+        <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap">
+          <div class="drop-bucket" id="clf-pet"><h4>🏠 Pet</h4></div>
+          <div class="drop-bucket" id="clf-wild"><h4>🌲 Wild</h4></div>
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="clfNext()">Done Training →</button></div>
+    `;
+    const zone=document.getElementById('clf-items');
+    sh.forEach((a,i)=>{
+      const d=el('div','drag-item');d.textContent=a.name;d.draggable=true;d.dataset.c=a.c;d.dataset.id='ci'+i;
+      d.ondragstart=e=>e.dataTransfer.setData('text',d.dataset.id+'|'+d.dataset.c+'|'+a.name);
+      zone.appendChild(d);
+    });
+    setupBuckets(['clf-pet','clf-wild']);
+  }
+
+  function renderTest(){
+    testItems=shuffle(animals).slice(0,4);
+    box.innerHTML=`
+      <div class="sim-header"><h2>🎯 Classification Simulator</h2><p>Phase 2: Test time!</p></div>
+      <div class="explain-box">
+        Now the computer has "learned" from your training examples. Let's see if <strong>you</strong> can classify new animals correctly — just like the computer would!<br><br>
+        The computer looks at what it learned and asks: <em>"Is this more like the Pets I saw, or the Wild animals?"</em>
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot active"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div class="drag-zone" id="clf-items2"></div>
+        <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap">
+          <div class="drop-bucket" id="clf-pet2"><h4>🏠 Pet</h4></div>
+          <div class="drop-bucket" id="clf-wild2"><h4>🌲 Wild</h4></div>
+        </div>
+        <div id="clf-res"></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-success" onclick="clfCheck()">Check My Answers</button></div>
+    `;
+    const zone=document.getElementById('clf-items2');
+    testItems.forEach((a,i)=>{
+      const d=el('div','drag-item');d.textContent=a.name;d.draggable=true;d.dataset.c=a.c;d.dataset.id='ti'+i;
+      d.ondragstart=e=>e.dataTransfer.setData('text',d.dataset.id+'|'+d.dataset.c+'|'+a.name);
+      zone.appendChild(d);
+    });
+    setupBuckets(['clf-pet2','clf-wild2']);
+  }
+
+  function renderResult(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🎯 Classification — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>Great job!</strong> You just did what a Classification algorithm does:<br>
+        1. <strong>Training:</strong> Look at labeled examples<br>
+        2. <strong>Learning:</strong> Find patterns (pets are smaller, fluffy; wild animals are big, fierce)<br>
+        3. <strong>Predicting:</strong> Use those patterns on new data<br><br>
+        Real ML classifiers (like Decision Trees or Neural Networks) do this with thousands of examples!
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span></div>
+      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+
+  function setupBuckets(ids){
+    ids.forEach(bid=>{
+      const b=document.getElementById(bid);
+      b.ondragover=e=>{e.preventDefault();b.classList.add('over');};
+      b.ondragleave=()=>b.classList.remove('over');
+      b.ondrop=e=>{
+        e.preventDefault();b.classList.remove('over');
+        const [id,c,name]=e.dataTransfer.getData('text').split('|');
+        document.querySelectorAll(`.drag-item[data-id="${id}"]`).forEach(x=>x.remove());
+        const d=el('div','drag-item');d.textContent=name;d.dataset.c=c;d.dataset.id=id;d.draggable=true;
+        d.ondragstart=ev=>ev.dataTransfer.setData('text',id+'|'+c+'|'+name);
+        b.appendChild(d);
+      };
+    });
+  }
+
+  window.clfNext=()=>{phase=1;render();};
+  window.clfCheck=()=>{
+    let ok=0,tot=0;
+    [['clf-pet2','pet'],['clf-wild2','wild']].forEach(([bid,expect])=>{
+      document.getElementById(bid).querySelectorAll('.drag-item').forEach(d=>{tot++;if(d.dataset.c===expect)ok++;});
+    });
+    if(tot<4){document.getElementById('clf-res').innerHTML='<div class="score-banner info">Classify all animals first!</div>';return;}
+    if(ok>=3){phase=2;addXP(100);markDone('classification');render();}
+    else document.getElementById('clf-res').innerHTML=`<div class="score-banner info">${ok}/4 — try again!</div>`;
+  };
+  render();
+};
+
+// -------- REGRESSION --------
+sims.regression = (box) => {
+  let points=[], slope=1, intercept=50;
+  box.innerHTML=`
+    <div class="sim-header"><h2>📈 Regression Simulator</h2><p>Draw a line that predicts values!</p></div>
+    <div class="explain-box">
+      <strong>Regression</strong> predicts a <em>number</em>. For example: "If a dog weighs 10 kg, how tall is it?"<br><br>
+      Click on the chart to add data points (like real measurements). Then adjust the line so it gets as close to all points as possible. That line is your <strong>prediction model</strong>!
+    </div>
+    <div class="sim-area">
+      <div class="canvas-wrap"><canvas id="regCanvas" width="800" height="400"></canvas></div>
+      <div class="slider-row">
+        <label>Tilt (slope):</label>
+        <input type="range" min="-3" max="3" step="0.1" value="1" id="regSlope">
+        <span class="val" id="regSlopeV">1.0</span>
+      </div>
+      <div class="slider-row">
+        <label>Height (intercept):</label>
+        <input type="range" min="0" max="400" step="1" value="200" id="regInt">
+        <span class="val" id="regIntV">200</span>
+      </div>
+      <p style="font-size:.85rem;color:var(--muted);margin-top:8px">Average Error: <strong id="regErr">—</strong> | Click canvas to add points, then adjust sliders</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="regReset()">Reset Points</button>
+      <button class="btn btn-primary" onclick="regBestFit()">Auto-fit (cheat peek!)</button>
+      <button class="btn btn-success" onclick="regFinish()">Complete</button>
+    </div>
+  `;
+  const canvas=document.getElementById('regCanvas');
+  const ctx=canvas.getContext('2d');
+
+  canvas.onclick=e=>{
+    const rect=canvas.getBoundingClientRect();
+    const sx=canvas.width/rect.width, sy=canvas.height/rect.height;
+    points.push({x:(e.clientX-rect.left)*sx, y:(e.clientY-rect.top)*sy});
+    draw();
+  };
+
+  document.getElementById('regSlope').oninput=e=>{slope=parseFloat(e.target.value);document.getElementById('regSlopeV').textContent=slope.toFixed(1);draw();};
+  document.getElementById('regInt').oninput=e=>{intercept=parseFloat(e.target.value);document.getElementById('regIntV').textContent=Math.round(intercept);draw();};
+
+  function draw(){
+    ctx.clearRect(0,0,800,400);
+    ctx.fillStyle='#e8ecf6';ctx.fillRect(0,0,800,400);
+    // grid
+    ctx.strokeStyle='#c8d2e8';ctx.lineWidth=1;
+    for(let i=0;i<800;i+=80){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,400);ctx.stroke();}
+    for(let i=0;i<400;i+=80){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(800,i);ctx.stroke();}
+    // line
+    ctx.strokeStyle='#6e8fde';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(0, 400-(intercept + slope*0));
+    ctx.lineTo(800, 400-(intercept + slope*800));
+    ctx.stroke();
+    // points + error lines
+    let totalErr=0;
+    points.forEach(p=>{
+      const pred = intercept + slope*p.x;
+      const predY = 400-pred;
+      const actualY = p.y;
+      // error line
+      ctx.strokeStyle='rgba(255,110,110,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,actualY);ctx.lineTo(p.x,predY);ctx.stroke();
+      // point
+      ctx.fillStyle='#4caf82';ctx.beginPath();ctx.arc(p.x,actualY,6,0,Math.PI*2);ctx.fill();
+      totalErr+=Math.abs((400-actualY)-pred);
+    });
+    const avg=points.length?Math.round(totalErr/points.length):0;
+    document.getElementById('regErr').textContent=points.length?avg+'px':'—';
+  }
+
+  window.regReset=()=>{points=[];draw();};
+  window.regBestFit=()=>{
+    if(points.length<2)return;
+    const ps=points.map(p=>({x:p.x,y:400-p.y}));
+    const n=ps.length;
+    const sx=ps.reduce((s,p)=>s+p.x,0), sy=ps.reduce((s,p)=>s+p.y,0);
+    const sxy=ps.reduce((s,p)=>s+p.x*p.y,0), sxx=ps.reduce((s,p)=>s+p.x*p.x,0);
+    slope=(n*sxy-sx*sy)/(n*sxx-sx*sx)||0;
+    intercept=(sy-slope*sx)/n;
+    document.getElementById('regSlope').value=slope;document.getElementById('regSlopeV').textContent=slope.toFixed(1);
+    document.getElementById('regInt').value=intercept;document.getElementById('regIntV').textContent=Math.round(intercept);
+    draw();
+  };
+  window.regFinish=()=>{
+    if(points.length<3){alert('Add at least 3 points first!');return;}
+    addXP(100);markDone('regression');
+    box.innerHTML=`
+      <div class="sim-header"><h2>📈 Regression — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>You just did Linear Regression!</strong><br><br>
+        1. You collected <strong>data points</strong> (the dots)<br>
+        2. You found a <strong>line of best fit</strong> that minimizes error<br>
+        3. That line can now <strong>predict</strong> new values!<br><br>
+        The "error" you saw is called the <strong>loss</strong> — real ML tries to make it as small as possible using math (optimization).
+      </div>
+      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  };
+  draw();
+};
+
+// -------- UNSUPERVISED INTRO --------
+sims.unsup_intro = (box) => {
+  box.innerHTML=`
+    <div class="sim-header"><h2>🔍 What is Unsupervised Learning?</h2></div>
+    <div class="explain-box">
+      <strong>Imagine this:</strong> You get a big bag of mixed candies, but nobody tells you what kinds they are. You start grouping them: "These are gummy bears... these are chocolate... these are lollipops."<br><br>
+      <strong>Unsupervised Learning</strong> means the computer finds patterns on its own — <em>without anyone giving it the answers first</em>. It just looks at the data and says "Hey, these things seem similar!"
+    </div>
+    <div class="sim-area" style="text-align:center">
+      <p style="margin-bottom:16px;color:var(--muted)">Quick quiz: Which of these is Unsupervised Learning?</p>
+      <div id="unsup-quiz"></div>
+      <div id="unsup-res"></div>
+    </div>
+  `;
+  const questions=[
+    {q:'A computer groups customers by shopping habits, with no labels given.',a:true},
+    {q:'A teacher shows a student flashcards with the correct answers.',a:false},
+    {q:'An app automatically finds topics in 1000 news articles.',a:true},
+    {q:'Training a dog with treats for correct tricks.',a:false},
+  ];
+  const quiz=document.getElementById('unsup-quiz');
+  let score=0,answered=0;
+  questions.forEach((q,i)=>{
+    const row=el('div','',`<p style="margin:12px 0 6px;font-size:.95rem">${q.q}</p>`);
+    const bYes=el('button','btn btn-outline','Yes');
+    bYes.style.marginRight='8px';
+    const bNo=el('button','btn btn-outline','No');
+    [bYes,bNo].forEach(b=>b.style.fontSize='.85rem');
+    bYes.onclick=()=>check(i,true,row);
+    bNo.onclick=()=>check(i,false,row);
+    row.appendChild(bYes);row.appendChild(bNo);
+    quiz.appendChild(row);
+  });
+  function check(i,ans,row){
+    if(row.dataset.done)return;row.dataset.done='1';answered++;
+    const correct=ans===questions[i].a;
+    if(correct)score++;
+    row.style.borderLeft=correct?'3px solid var(--accent2)':'3px solid var(--accent3)';
+    row.style.paddingLeft='10px';
+    if(answered===4){
+      const res=document.getElementById('unsup-res');
+      if(score>=3){addXP(60);markDone('unsup_intro');res.innerHTML='<div class="score-banner win">Great! +60 XP 🎉</div><div class="btn-row"><button class="btn btn-primary" onclick="showScreen(\'map\')">Back to Map</button></div>';}
+      else res.innerHTML=`<div class="score-banner info">${score}/4 — Refresh to try again!</div><div class="btn-row"><button class="btn btn-outline" onclick="launchSim('unsup_intro')">Retry</button></div>`;
+    }
+  }
+};
+
+// -------- CLUSTERING --------
+sims.clustering = (box) => {
+  let dots=[], k=3, assignments=[], centroids=[], step=0, maxSteps=8;
+  // generate random clusters
+  function genDots(){
+    dots=[];
+    const centers=[[200,150],[500,250],[350,350]];
+    const colors=['#6e8fde','#4caf82','#e05555'];
+    centers.forEach((c,ci)=>{
+      for(let i=0;i<12;i++){
+        dots.push({x:c[0]+Math.random()*120-60, y:c[1]+Math.random()*100-50, trueC:ci, assigned:-1});
+      }
+    });
+    dots=shuffle(dots);
+    // random initial centroids
+    centroids=[[150,100],[400,400],[650,200]];
+    assignments=dots.map(()=>-1);
+  }
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🫧 Clustering Simulator (K-Means)</h2><p>Step ${step}/${maxSteps}</p></div>
+      <div class="explain-box">
+        <strong>Clustering</strong> finds groups in data without labels. The <strong>K-Means</strong> algorithm works like this:<br>
+        1. Drop K pins randomly (centroids) 📍<br>
+        2. Each dot joins the nearest pin's group<br>
+        3. Move each pin to the center of its group<br>
+        4. Repeat until stable!<br><br>
+        Click <strong>"Assign"</strong> to color dots by nearest pin, then <strong>"Move Pins"</strong> to update pin positions.
+      </div>
+      <div class="sim-area">
+        <div class="canvas-wrap"><canvas id="cluCanvas" width="700" height="400"></canvas></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="cluAssign()">Assign to Nearest Pin</button>
+        <button class="btn btn-success" onclick="cluMove()">Move Pins to Center</button>
+        <button class="btn btn-outline" onclick="cluReset()">Reset</button>
+      </div>
+      <div id="clu-msg"></div>
+    `;
+    draw();
+  }
+
+  function draw(){
+    const canvas=document.getElementById('cluCanvas');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,700,400);ctx.fillStyle='#e8ecf6';ctx.fillRect(0,0,700,400);
+    const colors=['#6e8fde','#4caf82','#e05555'];
+    dots.forEach((d,i)=>{
+      ctx.fillStyle=d.assigned>=0?colors[d.assigned]:'#b0bdd6';
+      ctx.beginPath();ctx.arc(d.x,d.y,6,0,Math.PI*2);ctx.fill();
+    });
+    centroids.forEach((c,i)=>{
+      ctx.fillStyle=colors[i];ctx.strokeStyle='#fff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(c[0],c[1],12,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('📍',c[0],c[1]);
+    });
+  }
+
+  window.cluAssign=()=>{
+    dots.forEach((d,i)=>{
+      let minD=Infinity,minC=0;
+      centroids.forEach((c,ci)=>{
+        const dist=Math.hypot(d.x-c[0],d.y-c[1]);
+        if(dist<minD){minD=dist;minC=ci;}
+      });
+      d.assigned=minC;
+    });
+    step++;draw();
+    if(step>=maxSteps)finish();
+  };
+  window.cluMove=()=>{
+    centroids.forEach((c,ci)=>{
+      const members=dots.filter(d=>d.assigned===ci);
+      if(members.length){
+        c[0]=members.reduce((s,d)=>s+d.x,0)/members.length;
+        c[1]=members.reduce((s,d)=>s+d.y,0)/members.length;
+      }
+    });
+    step++;draw();
+    if(step>=maxSteps)finish();
+  };
+  window.cluReset=()=>{step=0;genDots();render();};
+
+  function finish(){
+    addXP(100);markDone('clustering');
+    document.getElementById('clu-msg').innerHTML=`
+      <div class="score-banner win">Clustering Complete! +100 XP 🎉</div>
+      <div class="explain-box" style="margin-top:12px">
+        <strong>What you just did:</strong> You ran K-Means clustering! Each step, dots got closer to their "true" group.
+        In real life, this is used to group customers, compress images, or find communities in social networks.
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  genDots();render();
+};
+
+// -------- ANOMALY DETECTION --------
+sims.anomaly = (box) => {
+  const gridSize=6;
+  let grid=[], anomalies=new Set(), found=new Set(), round=0;
+  const normals=['🍎','🍎','🍎','🍎','🍎','🍎','🍎','🍎','🍎','🍎'];
+  const oddOnes=['🍌','🍇','🥝'];
+
+  function genGrid(){
+    grid=[];found=new Set();
+    const total=gridSize*gridSize;
+    const anomalyCount=2+round;
+    anomalies=new Set();
+    for(let i=0;i<total;i++) grid.push('🍎');
+    const positions=shuffle([...Array(total).keys()]);
+    for(let i=0;i<Math.min(anomalyCount,5);i++){
+      const pos=positions[i];
+      grid[pos]=oddOnes[i%oddOnes.length];
+      anomalies.add(pos);
+    }
+  }
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🕵️ Anomaly Detection Simulator</h2><p>Round ${round+1}</p></div>
+      <div class="explain-box">
+        <strong>Anomaly Detection</strong> finds things that are <em>different</em> from the rest — like finding a banana in a box of apples!<br><br>
+        A computer learns what "normal" looks like, then flags anything unusual. Click on the items that <strong>don't belong</strong>!
+      </div>
+      <div class="sim-area" style="text-align:center">
+        <div class="grid-world" id="anomGrid" style="grid-template-columns:repeat(${gridSize},1fr)"></div>
+        <p style="margin-top:12px;font-size:.85rem;color:var(--muted)">Found: <span id="anomCount">0</span> / ${anomalies.size} anomalies</p>
+        <div id="anom-res"></div>
+      </div>
+    `;
+    const g=document.getElementById('anomGrid');
+    grid.forEach((item,i)=>{
+      const cell=el('div','grid-cell');
+      cell.textContent=item;
+      cell.style.background=found.has(i)?'rgba(44,182,125,.3)':'#232136';
+      cell.style.cursor='pointer';
+      cell.onclick=()=>{
+        if(anomalies.has(i)){
+          found.add(i);
+          cell.style.background='rgba(44,182,125,.3)';
+          document.getElementById('anomCount').textContent=found.size;
+          if(found.size===anomalies.size){
+            round++;
+            if(round>=3)complete();
+            else{
+              document.getElementById('anom-res').innerHTML='<div class="score-banner win">Found them all! Next round...</div>';
+              setTimeout(()=>{genGrid();render();},1200);
+            }
+          }
+        } else {
+          cell.style.background='rgba(255,110,110,.3)';
+          setTimeout(()=>{cell.style.background='#f0f3fa';},500);
+        }
+      };
+      g.appendChild(cell);
+    });
+  }
+
+  function complete(){
+    addXP(100);markDone('anomaly');
+    box.innerHTML=`
+      <div class="sim-header"><h2>🕵️ Anomaly Detection — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>Great detective work!</strong> You just did what anomaly detection algorithms do:<br><br>
+        1. <strong>Learn what's normal</strong> — most items are apples<br>
+        2. <strong>Flag outliers</strong> — anything that looks different from the majority<br><br>
+        This is used to detect fraud, find broken machines, or spot unusual network activity!
+      </div>
+      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  genGrid();render();
+};
+
+// -------- REINFORCEMENT LEARNING --------
+sims.rl_intro = (box) => {
+  const W=7,H=5;
+  let grid=[], agentPos, goalPos, wallSet=new Set(), episodes=0, totalReward=0, qTable={}, epsilon=0.5, learning=false;
+
+  function initGrid(){
+    grid=Array(H).fill(null).map(()=>Array(W).fill(0));
+    agentPos={x:0,y:0};
+    goalPos={x:W-1,y:H-1};
+    const walls=[[2,1],[2,2],[2,3],[4,0],[4,1],[4,2]];
+    wallSet=new Set();
+    walls.forEach(([x,y])=>{grid[y][x]=1;wallSet.add(y*W+x);});
+  }
+
+  function stateKey(x,y){return x+','+y;}
+  function getQ(s,a){return (qTable[s]&&qTable[s][a])||0;}
+  function setQ(s,a,v){if(!qTable[s])qTable[s]={};qTable[s][a]=v;}
+  const actions=[[0,-1],[0,1],[-1,0],[1,0]];// up,down,left,right
+  const actNames=['⬆️','⬇️','⬅️','➡️'];
+
+  function bestAction(s){
+    let best=0,bestV=-Infinity;
+    actions.forEach((_,i)=>{const v=getQ(s,i);if(v>bestV){bestV=v;best=i;}});
+    return best;
+  }
+
+  function runEpisode(){
+    let pos={...agentPos};agentPos={x:0,y:0};pos={x:0,y:0};
+    let steps=0;
+    while(steps<100){
+      const s=stateKey(pos.x,pos.y);
+      let a;
+      if(Math.random()<epsilon) a=Math.floor(Math.random()*4);
+      else a=bestAction(s);
+      let nx=pos.x+actions[a][0], ny=pos.y+actions[a][1];
+      if(nx<0||nx>=W||ny<0||ny>=H||wallSet.has(ny*W+nx)){nx=pos.x;ny=pos.y;}
+      let reward=-1;
+      if(nx===goalPos.x&&ny===goalPos.y) reward=100;
+      const ns=stateKey(nx,ny);
+      const oldQ=getQ(s,a);
+      const bestNext=Math.max(...actions.map((_,i)=>getQ(ns,i)));
+      setQ(s,a, oldQ + 0.2*(reward + 0.9*bestNext - oldQ));
+      pos={x:nx,y:ny};
+      steps++;
+      totalReward+=reward;
+      if(reward===100)break;
+    }
+    episodes++;
+    epsilon=Math.max(0.05,epsilon*0.97);
+  }
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🤖 Reinforcement Learning Simulator</h2></div>
+      <div class="explain-box">
+        <strong>Reinforcement Learning</strong> is like training a pet robot! It explores, and:<br>
+        • Gets a <strong>treat (+100)</strong> for reaching the treasure 💎<br>
+        • Gets a small <strong>penalty (-1)</strong> for each step (to learn to be efficient)<br>
+        • Walls 🧱 block its path<br><br>
+        Click <strong>"Train 10 Episodes"</strong> to watch it learn! The arrows show what the robot thinks is the best move in each cell.
+      </div>
+      <div class="sim-area" style="text-align:center">
+        <div class="grid-world" id="rlGrid" style="grid-template-columns:repeat(${W},1fr)"></div>
+        <p style="margin-top:10px;font-size:.85rem;color:var(--muted)">
+          Episodes: <strong id="rlEp">${episodes}</strong> |
+          Exploration: <strong id="rlEps">${(epsilon*100).toFixed(0)}%</strong>
+        </p>
+        <div id="rl-msg"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="rlTrain(10)">Train 10 Episodes</button>
+        <button class="btn btn-success" onclick="rlTrain(50)">Train 50 Episodes</button>
+        <button class="btn btn-outline" onclick="rlReset()">Reset Brain</button>
+      </div>
+    `;
+    drawGrid();
+  }
+
+  function drawGrid(){
+    const g=document.getElementById('rlGrid');if(!g)return;
+    g.innerHTML='';
+    for(let y=0;y<H;y++){
+      for(let x=0;x<W;x++){
+        const cell=el('div','grid-cell');
+        if(x===0&&y===0) cell.textContent='🤖';
+        else if(x===goalPos.x&&y===goalPos.y) cell.textContent='💎';
+        else if(wallSet.has(y*W+x)){cell.textContent='🧱';cell.style.background='#c8d2e8';}
+        else{
+          const s=stateKey(x,y);
+          const a=bestAction(s);
+          const v=getQ(s,a);
+          if(v!==0) cell.textContent=actNames[a];
+          cell.style.background=v>0?`rgba(76,175,130,${Math.min(v/100,.5)})`:'#f0f3fa';
+        }
+        g.appendChild(cell);
+      }
+    }
+  }
+
+  window.rlTrain=(n)=>{
+    for(let i=0;i<n;i++)runEpisode();
+    document.getElementById('rlEp').textContent=episodes;
+    document.getElementById('rlEps').textContent=(epsilon*100).toFixed(0)+'%';
+    drawGrid();
+    if(episodes>=50){
+      const msg=document.getElementById('rl-msg');
+      if(!state.completed.includes('rl_intro')){
+        addXP(120);markDone('rl_intro');
+        msg.innerHTML=`
+          <div class="score-banner win">RL Simulator Complete! +120 XP 🎉</div>
+          <div class="explain-box" style="margin-top:10px">
+            <strong>What happened:</strong><br>
+            • At first, the robot explored randomly (high exploration %)<br>
+            • It slowly learned which moves lead to treasure<br>
+            • Over time, it found the shortest path!<br><br>
+            This is called <strong>Q-Learning</strong> — the robot builds a "cheat sheet" (Q-table) of how good each move is in each position.
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+        `;
+      }
+    }
+  };
+  window.rlReset=()=>{qTable={};episodes=0;epsilon=0.5;totalReward=0;render();};
+  initGrid();render();
+};
+
+// -------- DECISION TREES --------
+sims.decision_tree = (box) => {
+  const animals=[
+    {name:'Dog',legs:4,flies:false,water:false,size:'medium',icon:'🐶'},
+    {name:'Cat',legs:4,flies:false,water:false,size:'small',icon:'🐱'},
+    {name:'Eagle',legs:2,flies:true,water:false,size:'medium',icon:'🦅'},
+    {name:'Fish',legs:0,flies:false,water:true,size:'small',icon:'🐟'},
+    {name:'Penguin',legs:2,flies:false,water:true,size:'medium',icon:'🐧'},
+    {name:'Snake',legs:0,flies:false,water:false,size:'small',icon:'🐍'},
+  ];
+  let currentAnimal, score=0, round=0, maxRounds=6, questions=[
+    {q:'Does it have 4 legs?',fn:a=>a.legs===4},
+    {q:'Can it fly?',fn:a=>a.flies},
+    {q:'Does it live in water?',fn:a=>a.water},
+    {q:'Does it have 0 legs?',fn:a=>a.legs===0},
+    {q:'Does it have 2 legs?',fn:a=>a.legs===2},
+  ];
+  let remaining=[...animals], asked=[], possibles=[];
+
+  function startRound(){
+    currentAnimal=remaining[round%remaining.length];
+    asked=[];
+    possibles=[...animals];
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const available=questions.filter(q=>!asked.includes(q.q));
+    box.innerHTML=`
+      <div class="sim-header"><h2>🌳 Decision Tree Simulator</h2><p>Animal ${round+1}/${maxRounds} — Score: ${score}</p></div>
+      <div class="explain-box">
+        <strong>A Decision Tree</strong> is like playing 20 Questions! You ask yes/no questions to narrow down the answer.<br><br>
+        I'm thinking of an animal. Ask questions to figure out which one! Each question splits the remaining possibilities in half — just like a tree branches out.
+        <br><br>Still possible: ${possibles.map(a=>a.icon).join(' ')}
+      </div>
+      <div class="sim-area">
+        <p style="text-align:center;margin-bottom:16px;color:var(--gold)">Pick a question to ask:</p>
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:400px;margin:0 auto">
+          ${available.map((q,i)=>`<button class="btn btn-outline" onclick="dtAsk(${questions.indexOf(q)})" style="text-align:left">${q.q}</button>`).join('')}
+        </div>
+        <div style="margin-top:16px;text-align:center">
+          <p style="color:var(--muted);font-size:.85rem">Or guess the animal:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px">
+            ${possibles.map(a=>`<button class="btn btn-primary" style="font-size:1.2rem" onclick="dtGuess('${a.name}')">${a.icon} ${a.name}</button>`).join('')}
+          </div>
+        </div>
+        <div id="dt-res"></div>
+      </div>
+    `;
+  }
+
+  window.dtAsk=(qi)=>{
+    const q=questions[qi];
+    asked.push(q.q);
+    const answer=q.fn(currentAnimal);
+    possibles=possibles.filter(a=>q.fn(a)===answer);
+    const res=document.getElementById('dt-res');
+    res.innerHTML=`<div class="score-banner info">Answer: <strong>${answer?'YES ✅':'NO ❌'}</strong></div>`;
+    setTimeout(()=>renderQuestion(),800);
+  };
+
+  window.dtGuess=(name)=>{
+    round++;
+    if(name===currentAnimal.name){
+      score++;
+      if(round>=maxRounds)complete();
+      else{
+        box.querySelector('#dt-res').innerHTML=`<div class="score-banner win">Correct! It was ${currentAnimal.icon} ${currentAnimal.name}!</div>`;
+        setTimeout(startRound,1200);
+      }
+    } else {
+      if(round>=maxRounds)complete();
+      else{
+        box.querySelector('#dt-res').innerHTML=`<div class="score-banner" style="background:rgba(255,110,110,.15);color:var(--accent3)">Wrong! It was ${currentAnimal.icon} ${currentAnimal.name}</div>`;
+        setTimeout(startRound,1200);
+      }
+    }
+  };
+
+  function complete(){
+    addXP(120);markDone('decision_tree');
+    box.innerHTML=`
+      <div class="sim-header"><h2>🌳 Decision Trees — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>You built a decision tree in your head!</strong><br><br>
+        1. Each <strong>question</strong> is a "branch" in the tree<br>
+        2. The <strong>answers</strong> (yes/no) guide you down a path<br>
+        3. At the end (a "leaf"), you make your <strong>prediction</strong><br><br>
+        Real decision tree algorithms pick the BEST question at each step — the one that splits the data most evenly. This is called <strong>information gain</strong>.<br><br>
+        Score: ${score}/${maxRounds}
+      </div>
+      <div class="score-banner win">Module Complete! +120 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  startRound();
+};
+
+// -------- LEARNING CRITERION (LOSS FUNCTIONS) --------
+sims.loss_fn = (box) => {
+  let points=[{x:100,y:300},{x:200,y:250},{x:350,y:200},{x:500,y:150},{x:600,y:120}];
+  let predictions=[280,230,220,180,150];
+  let step=0;
+
+  function render(){
+    if(step===0)renderIntro();
+    else if(step===1)renderPlay();
+    else renderDone();
+  }
+
+  function renderIntro(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>📏 Learning Criterion Simulator</h2></div>
+      <div class="explain-box">
+        <strong>How does a computer know it's making mistakes?</strong><br><br>
+        It uses a <strong>loss function</strong> — a way to measure how far off its guesses are from the real answers.<br><br>
+        Think of it like this: if the right answer is 10 and you guess 7, your "loss" is 3. The computer's goal is to make the <strong>total loss as small as possible</strong>!<br><br>
+        Common loss functions:<br>
+        • <strong>MAE</strong> (Mean Absolute Error): Average of |guess - answer| — simple distance<br>
+        • <strong>MSE</strong> (Mean Squared Error): Average of (guess - answer)² — punishes big mistakes more
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="lossFnStep1()">Try It! →</button></div>
+    `;
+  }
+
+  window.lossFnStep1=()=>{step=1;render();};
+
+  function renderPlay(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>📏 Adjust Predictions to Minimize Loss</h2></div>
+      <div class="explain-box">
+        The <strong>green dots</strong> are real data. The <strong>purple dots</strong> are your predictions. Adjust each prediction slider to get as close as possible. Watch the loss go down!
+      </div>
+      <div class="sim-area">
+        <div class="canvas-wrap"><canvas id="lossCanvas" width="700" height="350"></canvas></div>
+        ${points.map((p,i)=>`
+          <div class="slider-row">
+            <label>Point ${i+1}:</label>
+            <input type="range" min="50" max="350" value="${predictions[i]}" oninput="lossAdj(${i},this.value)">
+            <span class="val" id="lv${i}">${predictions[i]}</span>
+          </div>
+        `).join('')}
+        <p style="text-align:center;margin-top:12px">
+          MAE: <strong id="lossMae">—</strong> &nbsp;|&nbsp; MSE: <strong id="lossMse">—</strong>
+        </p>
+      </div>
+      <div class="btn-row"><button class="btn btn-success" id="lossFinBtn" onclick="lossFnDone()">Complete (get MAE under 20)</button></div>
+    `;
+    drawLoss();
+  }
+
+  window.lossAdj=(i,v)=>{predictions[i]=parseInt(v);document.getElementById('lv'+i).textContent=v;drawLoss();};
+
+  function drawLoss(){
+    const canvas=document.getElementById('lossCanvas');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,700,350);ctx.fillStyle='#e8ecf6';ctx.fillRect(0,0,700,350);
+    let mae=0,mse=0;
+    points.forEach((p,i)=>{
+      const actual=p.y, pred=predictions[i];
+      // error line
+      ctx.strokeStyle='rgba(255,216,3,.3)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(p.x,actual);ctx.lineTo(p.x,pred);ctx.stroke();
+      // actual
+      ctx.fillStyle='#4caf82';ctx.beginPath();ctx.arc(p.x,actual,8,0,Math.PI*2);ctx.fill();
+      // pred
+      ctx.fillStyle='#6e8fde';ctx.beginPath();ctx.arc(p.x,pred,8,0,Math.PI*2);ctx.fill();
+      const err=Math.abs(actual-pred);
+      mae+=err;mse+=err*err;
+    });
+    mae/=points.length;mse/=points.length;
+    document.getElementById('lossMae').textContent=mae.toFixed(1);
+    document.getElementById('lossMse').textContent=mse.toFixed(0);
+  }
+
+  window.lossFnDone=()=>{
+    const mae=points.reduce((s,p,i)=>s+Math.abs(p.y-predictions[i]),0)/points.length;
+    if(mae>20){alert('Get MAE under 20 first!');return;}
+    step=2;render();
+  };
+
+  function renderDone(){
+    addXP(100);markDone('loss_fn');
+    box.innerHTML=`
+      <div class="sim-header"><h2>📏 Learning Criterion — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>You just manually minimized a loss function!</strong><br><br>
+        1. <strong>Loss function</strong> = a way to score how wrong the predictions are<br>
+        2. <strong>MAE</strong> treats all errors equally<br>
+        3. <strong>MSE</strong> punishes big errors more (because of squaring)<br><br>
+        In real ML, the computer uses math (gradient descent) to automatically adjust predictions and minimize loss — which is exactly what the next module covers!
+      </div>
+      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  render();
+};
+
+// -------- OPTIMIZATION (GRADIENT DESCENT) --------
+sims.optimization = (box) => {
+  // 1D landscape
+  const W=700,H=350;
+  let ballX=100, lr=0.1, steps=0, trail=[], running=false;
+  // landscape function: multiple valleys
+  function landscape(x){return 180+80*Math.sin(x/80)+40*Math.cos(x/40)+30*Math.sin(x/200)*Math.cos(x/60);}
+  function gradient(x){const dx=0.5;return (landscape(x+dx)-landscape(x-dx))/(2*dx);}
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>⛰️ Optimization Simulator (Gradient Descent)</h2></div>
+      <div class="explain-box">
+        <strong>Optimization</strong> means finding the best answer. Imagine a ball rolling downhill — it naturally goes to the <strong>lowest point</strong>.<br><br>
+        <strong>Gradient Descent</strong> does the same thing with math: it looks at the slope under the ball, and moves downhill a little bit each step.<br><br>
+        • <strong>Learning Rate</strong>: How big each step is (too big = overshoot, too small = too slow)<br>
+        • Click on the landscape to place the ball, then hit "Step" or "Auto-roll"!
+      </div>
+      <div class="sim-area">
+        <div class="canvas-wrap"><canvas id="optCanvas" width="${W}" height="${H}"></canvas></div>
+        <div class="slider-row">
+          <label>Learning Rate:</label>
+          <input type="range" min="0.01" max="0.5" step="0.01" value="${lr}" id="optLR" oninput="optLRChange(this.value)">
+          <span class="val" id="optLRV">${lr}</span>
+        </div>
+        <p style="text-align:center;font-size:.85rem;color:var(--muted)">Steps: <strong id="optSteps">${steps}</strong> | Height: <strong id="optH">${landscape(ballX).toFixed(1)}</strong></p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="optStep()">Step ↓</button>
+        <button class="btn btn-success" id="optAutoBtn" onclick="optAuto()">Auto-roll</button>
+        <button class="btn btn-outline" onclick="optReset()">Reset</button>
+      </div>
+      <div id="opt-msg"></div>
+    `;
+    const canvas=document.getElementById('optCanvas');
+    canvas.onclick=e=>{
+      const rect=canvas.getBoundingClientRect();
+      ballX=(e.clientX-rect.left)*(W/rect.width);
+      trail=[ballX];steps=0;running=false;drawOpt();
+    };
+    drawOpt();
+  }
+
+  function drawOpt(){
+    const canvas=document.getElementById('optCanvas');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#e8ecf6';ctx.fillRect(0,0,W,H);
+    // draw landscape
+    ctx.beginPath();ctx.moveTo(0,landscape(0));
+    for(let x=0;x<=W;x+=2) ctx.lineTo(x,landscape(x));
+    ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+    ctx.fillStyle='#dce2f0';ctx.fill();
+    ctx.strokeStyle='#9badd0';ctx.lineWidth=2;
+    ctx.beginPath();for(let x=0;x<=W;x+=2){if(x===0)ctx.moveTo(x,landscape(x));else ctx.lineTo(x,landscape(x));}ctx.stroke();
+    // trail
+    if(trail.length>1){
+      ctx.strokeStyle='rgba(110,143,222,.4)';ctx.lineWidth=2;ctx.beginPath();
+      trail.forEach((tx,i)=>{if(i===0)ctx.moveTo(tx,landscape(tx));else ctx.lineTo(tx,landscape(tx));});
+      ctx.stroke();
+    }
+    // ball
+    ctx.fillStyle='#e05555';ctx.beginPath();ctx.arc(ballX,landscape(ballX)-10,10,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('⚽',ballX,landscape(ballX)-8);
+    // gradient arrow
+    const g=gradient(ballX);
+    const arrowLen=Math.min(Math.abs(g)*50,60)*Math.sign(-g);
+    ctx.strokeStyle='#6e8fde';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(ballX,landscape(ballX)-25);ctx.lineTo(ballX+arrowLen,landscape(ballX)-25);ctx.stroke();
+    // update stats
+    const stepsEl=document.getElementById('optSteps');if(stepsEl)stepsEl.textContent=steps;
+    const hEl=document.getElementById('optH');if(hEl)hEl.textContent=landscape(ballX).toFixed(1);
+  }
+
+  window.optLRChange=(v)=>{lr=parseFloat(v);document.getElementById('optLRV').textContent=v;};
+  window.optStep=()=>{
+    const g=gradient(ballX);
+    ballX=Math.max(0,Math.min(W,ballX - lr*g*50));
+    trail.push(ballX);steps++;
+    drawOpt();
+    if(steps>=30&&!state.completed.includes('optimization'))finishOpt();
+  };
+  let autoInterval;
+  window.optAuto=()=>{
+    if(running){running=false;clearInterval(autoInterval);document.getElementById('optAutoBtn').textContent='Auto-roll';return;}
+    running=true;document.getElementById('optAutoBtn').textContent='Stop';
+    autoInterval=setInterval(()=>{
+      window.optStep();
+      if(steps>=80||!running){running=false;clearInterval(autoInterval);document.getElementById('optAutoBtn').textContent='Auto-roll';}
+    },100);
+  };
+  window.optReset=()=>{ballX=100;trail=[ballX];steps=0;running=false;clearInterval(autoInterval);render();};
+
+  function finishOpt(){
+    addXP(120);markDone('optimization');
+    document.getElementById('opt-msg').innerHTML=`
+      <div class="score-banner win">Optimization Complete! +120 XP 🎉</div>
+      <div class="explain-box" style="margin-top:10px">
+        <strong>What you learned:</strong><br>
+        • <strong>Gradient</strong> = the slope (tells you which way is downhill)<br>
+        • <strong>Gradient Descent</strong> = take small steps downhill<br>
+        • <strong>Learning Rate</strong> = step size (too big = overshoot; too small = slow)<br>
+        • <strong>Local minimum</strong> = a valley that isn't the deepest one (sometimes you get stuck!)<br><br>
+        This is how ALL neural networks learn — they adjust their numbers to roll the "loss ball" downhill!
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  render();
+};
+
+// -------- TERMINAL SIMULATOR --------
+sims.terminal_sim = (box) => {
+  const tasks=[
+    {instruction:'Create a project directory. Type: <strong>mkdir ml_project</strong>',cmd:'mkdir ml_project',response:'Created directory: ml_project/'},
+    {instruction:'Enter the directory. Type: <strong>cd ml_project</strong>',cmd:'cd ml_project',response:'~/ml_project$'},
+    {instruction:'Create a virtual environment. Type: <strong>python -m venv env</strong>',cmd:'python -m venv env',response:'Creating virtual environment... done.\n  env/bin/activate\n  env/lib/python3.10/'},
+    {instruction:'Activate the environment. Type: <strong>source env/bin/activate</strong>',cmd:'source env/bin/activate',response:'(env) ~/ml_project$ Environment activated!'},
+    {instruction:'Install PyTorch. Type: <strong>pip install torch</strong>',cmd:'pip install torch',response:'Collecting torch...\nDownloading torch-2.1.0-cp310-linux_x86_64.whl (670 MB)\nInstalling collected packages: torch\nSuccessfully installed torch-2.1.0'},
+    {instruction:'Create a Python file. Type: <strong>touch train.py</strong>',cmd:'touch train.py',response:'Created: train.py'},
+    {instruction:'List directory contents. Type: <strong>ls</strong>',cmd:'ls',response:'env/    train.py'},
+    {instruction:'Run the script. Type: <strong>python train.py</strong>',cmd:'python train.py',response:'Hello from your ML project!\nPyTorch version: 2.1.0\nCUDA available: False\nReady to train!'},
+  ];
+  let taskIdx=0,history=[];
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>💻 Terminal & Environment Setup</h2><p>Task ${Math.min(taskIdx+1,tasks.length)} of ${tasks.length}</p></div>
+      <div class="explain-box">
+        <strong>Before writing ML code, you need to set up your workspace.</strong> Real ML engineers use the terminal every day to manage projects, install libraries, and run scripts.<br><br>
+        ${taskIdx<tasks.length?tasks[taskIdx].instruction:'<span style="color:var(--accent2)">All tasks complete!</span>'}
+      </div>
+      <div class="sim-area">
+        <div class="terminal" id="termOut"></div>
+      </div>
+      <div id="term-msg"></div>
+    `;
+    const termOut=document.getElementById('termOut');
+    history.forEach(h=>{
+      termOut.innerHTML+=`<div class="term-line cmd">$ ${h.cmd}</div>`;
+      termOut.innerHTML+=`<div class="term-line">${h.response.replace(/\n/g,'</div><div class="term-line">')}</div>`;
+    });
+    if(taskIdx<tasks.length){
+      const row=document.createElement('div');row.className='term-input-row';
+      row.innerHTML='<span class="term-prompt">$</span>';
+      const inp=document.createElement('input');inp.className='term-input';inp.type='text';inp.autofocus=true;
+      inp.placeholder='Type command here...';
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){
+          const val=inp.value.trim();
+          if(!val)return;
+          const expected=tasks[taskIdx].cmd;
+          if(val===expected){
+            history.push({cmd:val,response:tasks[taskIdx].response});
+            taskIdx++;
+            if(taskIdx>=tasks.length){
+              addXP(100);markDone('terminal_sim');
+            }
+            render();
+          } else {
+            const errDiv=document.createElement('div');errDiv.className='term-line err';
+            errDiv.textContent='Command not recognized. Try: '+expected;
+            termOut.appendChild(errDiv);
+            inp.value='';
+          }
+        }
+      });
+      row.appendChild(inp);
+      termOut.appendChild(row);
+      setTimeout(()=>inp.focus(),100);
+    } else {
+      document.getElementById('term-msg').innerHTML=`
+        <div class="score-banner win">Terminal Mastery! +100 XP 🎉</div>
+        <div class="explain-box" style="margin-top:10px">
+          <strong>You learned:</strong><br>
+          • <strong>mkdir / cd / ls</strong> — navigate the filesystem<br>
+          • <strong>python -m venv</strong> — create isolated environments<br>
+          • <strong>pip install</strong> — add libraries like PyTorch<br>
+          • <strong>python script.py</strong> — run your code<br><br>
+          These are the first things you'll do in any real ML project!
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      `;
+    }
+  }
+  render();
+};
+
+// -------- TENSOR OPERATIONS SIMULATOR --------
+sims.tensor_sim = (box) => {
+  let step=0;
+  const challenges=[
+    {title:'Create a Tensor',instruction:'Type: <strong>tensor([1, 2, 3])</strong>',expected:'tensor([1, 2, 3])',
+     result:{shape:'[3]',values:[[1,2,3]],desc:'A 1D tensor (vector) with 3 elements'}},
+    {title:'Create a 2D Tensor',instruction:'Type: <strong>tensor([[1, 2], [3, 4], [5, 6]])</strong>',expected:'tensor([[1, 2], [3, 4], [5, 6]])',
+     result:{shape:'[3, 2]',values:[[1,2],[3,4],[5,6]],desc:'A 2D tensor (matrix) with 3 rows and 2 columns'}},
+    {title:'Reshape a Tensor',instruction:'Type: <strong>reshape(2, 3)</strong> to reshape the previous tensor',expected:'reshape(2, 3)',
+     result:{shape:'[2, 3]',values:[[1,2,3],[4,5,6]],desc:'Same 6 values, now arranged as 2 rows × 3 columns'}},
+    {title:'Tensor Addition',instruction:'Type: <strong>add(A, B)</strong> where A=[1,2,3] and B=[10,20,30]',expected:'add(A, B)',
+     result:{shape:'[3]',values:[[11,22,33]],desc:'Element-wise addition: each position adds together'}},
+    {title:'Matrix Multiply',instruction:'Type: <strong>matmul(A, B)</strong> where A is [2,3] and B is [3,2]',expected:'matmul(A, B)',
+     result:{shape:'[2, 2]',values:[[22,28],[49,64]],desc:'Matrix multiplication: [2,3] × [3,2] = [2,2]. Inner dims must match!'}},
+  ];
+
+  function render(){
+    const ch=step<challenges.length?challenges[step]:null;
+    box.innerHTML=`
+      <div class="sim-header"><h2>🧮 Tensor Operations</h2><p>Challenge ${Math.min(step+1,challenges.length)} of ${challenges.length}</p></div>
+      <div class="explain-box">
+        <strong>Tensors</strong> are the fundamental data structure in PyTorch and TensorFlow. They're like arrays but can have any number of dimensions:<br>
+        • <strong>Scalar</strong>: single number (0D) • <strong>Vector</strong>: list of numbers (1D)<br>
+        • <strong>Matrix</strong>: grid of numbers (2D) • <strong>Tensor</strong>: 3D, 4D, ... (images, batches, etc.)
+      </div>
+      ${ch?`
+      <div class="sim-area">
+        <h4 style="color:var(--gold);margin-bottom:8px">${ch.title}</h4>
+        <p style="margin-bottom:12px;font-size:.9rem">${ch.instruction}</p>
+        <div class="code-editor" style="min-height:auto;padding:12px">
+          <div class="term-input-row">
+            <span style="color:#61afef;margin-right:8px">>>> </span>
+            <input class="term-input" type="text" id="tensorInput" placeholder="Type command..." style="color:#e0e0e0;font-size:.9rem">
+          </div>
+        </div>
+        <div id="tensorVis" style="margin-top:16px"></div>
+      </div>
+      `:`
+      <div class="score-banner win">Tensor Mastery! +120 XP 🎉</div>
+      <div class="explain-box">
+        <strong>You learned:</strong><br>
+        • Tensors hold numbers in any shape (1D, 2D, 3D+)<br>
+        • <strong>Shape</strong> tells you the dimensions — crucial for debugging<br>
+        • <strong>reshape</strong> rearranges without changing values<br>
+        • <strong>matmul</strong> is the core operation in neural networks (inner dims must match!)<br><br>
+        In PyTorch: <code>torch.tensor()</code>, <code>.reshape()</code>, <code>torch.matmul()</code>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      `}
+    `;
+    if(ch){
+      const inp=document.getElementById('tensorInput');
+      setTimeout(()=>inp.focus(),100);
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){
+          const val=inp.value.trim();
+          if(val===ch.expected){
+            showTensorResult(ch.result);
+            step++;
+            if(step>=challenges.length){addXP(120);markDone('tensor_sim');}
+            setTimeout(render,2000);
+          } else {
+            document.getElementById('tensorVis').innerHTML=`<div class="score-banner info">Not quite — try: ${ch.expected}</div>`;
+          }
+        }
+      });
+    }
+  }
+
+  function showTensorResult(r){
+    const vis=document.getElementById('tensorVis');
+    const colors=['#6e8fde','#4caf82','#e8a838','#d35db0','#3db8a0','#e05555'];
+    let gridHTML='<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">';
+    r.values.forEach((row,ri)=>{
+      if(Array.isArray(row)){
+        row.forEach((v,ci)=>{
+          const c=colors[(ri*4+ci)%colors.length];
+          gridHTML+=`<div style="width:48px;height:40px;background:${c};color:#fff;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:600;font-size:.9rem">${v}</div>`;
+        });
+        gridHTML+='<div style="width:100%"></div>';
+      } else {
+        const c=colors[ri%colors.length];
+        gridHTML+=`<div style="width:48px;height:40px;background:${c};color:#fff;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:600;font-size:.9rem">${row}</div>`;
+      }
+    });
+    gridHTML+='</div>';
+    vis.innerHTML=`
+      <div class="score-banner win">Shape: <strong>${r.shape}</strong></div>
+      ${gridHTML}
+      <p style="text-align:center;font-size:.85rem;color:var(--muted);margin-top:8px">${r.desc}</p>
+    `;
+  }
+  render();
+};
+
+// -------- DATA PIPELINE SIMULATOR --------
+sims.dataset_sim = (box) => {
+  let phase=0;
+  const rawData=[
+    {id:1,f1:5.1,f2:3.5,f3:1.4,label:'A'},{id:2,f1:4.9,f2:3.0,f3:1.4,label:'A'},
+    {id:3,f1:7.0,f2:3.2,f3:4.7,label:'B'},{id:4,f1:6.4,f2:3.2,f3:4.5,label:'B'},
+    {id:5,f1:5.9,f2:3.0,f3:5.1,label:'C'},{id:6,f1:6.3,f2:2.5,f3:5.0,label:'C'},
+    {id:7,f1:5.0,f2:3.4,f3:1.5,label:'A'},{id:8,f1:4.4,f2:2.9,f3:1.4,label:'A'},
+    {id:9,f1:6.9,f2:3.1,f3:4.9,label:'B'},{id:10,f1:5.5,f2:2.3,f3:4.0,label:'B'},
+    {id:11,f1:6.5,f2:3.0,f3:5.2,label:'C'},{id:12,f1:5.8,f2:2.8,f3:5.1,label:'C'},
+  ];
+  let splitRatio=0.75, normScale=1, trainSet=[], testSet=[];
+
+  function doSplit(){
+    const shuffled=shuffle([...rawData]);
+    const cut=Math.round(shuffled.length*splitRatio);
+    trainSet=shuffled.slice(0,cut);
+    testSet=shuffled.slice(cut);
+  }
+
+  function render(){
+    if(phase===0)renderExplore();
+    else if(phase===1)renderSplit();
+    else if(phase===2)renderNorm();
+    else renderDone();
+  }
+
+  function renderExplore(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>📊 Data Pipeline Simulator</h2><p>Step 1: Explore the Data</p></div>
+      <div class="explain-box">
+        <strong>Every ML project starts with data.</strong> Before training a model, you need to understand your dataset: what features it has, how many samples, and what labels exist.<br><br>
+        Here's a mini dataset with 12 samples, 3 features, and 3 classes (A, B, C).
+      </div>
+      <div class="steps"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="sim-area" style="overflow-x:auto">
+        <table class="data-table">
+          <tr><th>#</th><th>Feature 1</th><th>Feature 2</th><th>Feature 3</th><th>Label</th></tr>
+          ${rawData.map(d=>`<tr><td>${d.id}</td><td>${d.f1}</td><td>${d.f2}</td><td>${d.f3}</td><td><strong>${d.label}</strong></td></tr>`).join('')}
+        </table>
+        <p style="text-align:center;font-size:.85rem;color:var(--muted)">12 samples • 3 features • 3 classes</p>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="dsPhaseSplit()">Next: Split Data →</button></div>
+    `;
+    window.dsPhaseSplit=()=>{phase=1;doSplit();render();};
+  }
+
+  function renderSplit(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>📊 Data Pipeline Simulator</h2><p>Step 2: Train/Test Split</p></div>
+      <div class="explain-box">
+        <strong>Why split?</strong> If you test on the same data you trained on, the model just memorizes answers! Splitting ensures you test on <em>unseen data</em> — like studying with some flashcards and being tested on different ones.<br><br>
+        Adjust the slider to choose how much data to use for training.
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot active"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div class="slider-row">
+          <label>Train ratio:</label>
+          <input type="range" min="0.5" max="0.9" step="0.05" value="${splitRatio}" oninput="dsRatioChange(this.value)">
+          <span class="val" id="dsRatioV">${Math.round(splitRatio*100)}%</span>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:16px">
+          <div style="flex:1;min-width:200px">
+            <h4 style="color:var(--accent2);margin-bottom:8px">🟢 Training Set (${trainSet.length} samples)</h4>
+            <table class="data-table"><tr><th>#</th><th>F1</th><th>F2</th><th>F3</th><th>Label</th></tr>
+            ${trainSet.map(d=>`<tr class="train-row"><td>${d.id}</td><td>${d.f1}</td><td>${d.f2}</td><td>${d.f3}</td><td>${d.label}</td></tr>`).join('')}
+            </table>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <h4 style="color:var(--accent);margin-bottom:8px">🔵 Test Set (${testSet.length} samples)</h4>
+            <table class="data-table"><tr><th>#</th><th>F1</th><th>F2</th><th>F3</th><th>Label</th></tr>
+            ${testSet.map(d=>`<tr class="test-row"><td>${d.id}</td><td>${d.f1}</td><td>${d.f2}</td><td>${d.f3}</td><td>${d.label}</td></tr>`).join('')}
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="dsPhaseNorm()">Next: Normalize →</button></div>
+    `;
+    window.dsRatioChange=(v)=>{splitRatio=parseFloat(v);document.getElementById('dsRatioV').textContent=Math.round(v*100)+'%';doSplit();render();};
+    window.dsPhaseNorm=()=>{phase=2;render();};
+  }
+
+  function renderNorm(){
+    const maxF1=Math.max(...rawData.map(d=>d.f1));
+    const maxF2=Math.max(...rawData.map(d=>d.f2));
+    const maxF3=Math.max(...rawData.map(d=>d.f3));
+    box.innerHTML=`
+      <div class="sim-header"><h2>📊 Data Pipeline Simulator</h2><p>Step 3: Normalization</p></div>
+      <div class="explain-box">
+        <strong>Why normalize?</strong> Features have different scales (F1: ~5-7, F2: ~2.3-3.5, F3: ~1.4-5.2). If one feature has much bigger numbers, the model might think it's more important.<br><br>
+        <strong>Normalization</strong> scales all features to a similar range so the model treats them fairly. Adjust the slider to see values scale down!
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot active"></span></div>
+      <div class="sim-area">
+        <div class="slider-row">
+          <label>Scale factor:</label>
+          <input type="range" min="0.1" max="1" step="0.05" value="${normScale}" oninput="dsNormChange(this.value)">
+          <span class="val" id="dsNormV">${normScale.toFixed(2)}</span>
+        </div>
+        <table class="data-table" id="dsNormTable">
+          <tr><th>#</th><th>F1 (norm)</th><th>F2 (norm)</th><th>F3 (norm)</th><th>Label</th></tr>
+          ${trainSet.map(d=>`<tr><td>${d.id}</td><td>${(d.f1/maxF1*normScale).toFixed(3)}</td><td>${(d.f2/maxF2*normScale).toFixed(3)}</td><td>${(d.f3/maxF3*normScale).toFixed(3)}</td><td>${d.label}</td></tr>`).join('')}
+        </table>
+        <p style="text-align:center;font-size:.85rem;color:var(--muted)">Notice how all values are now in a similar range when scale = 1.0</p>
+      </div>
+      <div class="btn-row"><button class="btn btn-success" onclick="dsFinish()">Complete Pipeline →</button></div>
+    `;
+    window.dsNormChange=(v)=>{normScale=parseFloat(v);document.getElementById('dsNormV').textContent=parseFloat(v).toFixed(2);
+      const maxF1=Math.max(...rawData.map(d=>d.f1)),maxF2=Math.max(...rawData.map(d=>d.f2)),maxF3=Math.max(...rawData.map(d=>d.f3));
+      const tbl=document.getElementById('dsNormTable');
+      tbl.innerHTML='<tr><th>#</th><th>F1 (norm)</th><th>F2 (norm)</th><th>F3 (norm)</th><th>Label</th></tr>'+
+        trainSet.map(d=>`<tr><td>${d.id}</td><td>${(d.f1/maxF1*normScale).toFixed(3)}</td><td>${(d.f2/maxF2*normScale).toFixed(3)}</td><td>${(d.f3/maxF3*normScale).toFixed(3)}</td><td>${d.label}</td></tr>`).join('');
+    };
+    window.dsFinish=()=>{phase=3;render();};
+  }
+
+  function renderDone(){
+    addXP(100);markDone('dataset_sim');
+    box.innerHTML=`
+      <div class="sim-header"><h2>📊 Data Pipeline — Complete!</h2></div>
+      <div class="explain-box">
+        <strong>You just built a data pipeline!</strong> The 3 essential steps:<br><br>
+        1. <strong>Explore</strong> — understand your data's shape and features<br>
+        2. <strong>Split</strong> — separate train vs test (typically 70-80% train)<br>
+        3. <strong>Normalize</strong> — scale features to a common range<br><br>
+        In PyTorch: <code>torch.utils.data.DataLoader</code>, <code>sklearn.model_selection.train_test_split</code>, <code>sklearn.preprocessing.StandardScaler</code>
+      </div>
+      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  doSplit();render();
+};
+
+// -------- NEURAL NETWORK BUILDER --------
+sims.nn_builder = (box) => {
+  const layerTypes=[
+    {id:'input',name:'Input',cls:'input-layer',shape:'[batch, 4]',outDim:4},
+    {id:'linear16',name:'Linear(16)',cls:'',shape:null,outDim:16},
+    {id:'linear8',name:'Linear(8)',cls:'',shape:null,outDim:8},
+    {id:'linear3',name:'Linear(3)',cls:'',shape:null,outDim:3},
+    {id:'relu',name:'ReLU',cls:'relu',shape:null,outDim:null},
+    {id:'sigmoid',name:'Sigmoid',cls:'sigmoid',shape:null,outDim:null},
+    {id:'softmax',name:'Softmax',cls:'softmax',shape:null,outDim:null},
+    {id:'output',name:'Output',cls:'output-layer',shape:'[batch, 3]',outDim:3},
+  ];
+  let pipeline=[];
+  const correctPipeline=['input','linear16','relu','linear8','relu','linear3','softmax','output'];
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🧠 Neural Network Builder</h2></div>
+      <div class="explain-box">
+        <strong>Build a neural network by dragging layers!</strong> A network is a pipeline of operations:<br>
+        • <strong>Linear layers</strong> transform dimensions (matrix multiply + bias)<br>
+        • <strong>Activation functions</strong> (ReLU, Sigmoid, Softmax) add non-linearity — without them, the network is just one big linear equation!<br><br>
+        Build this network: Input(4) → Linear(16) → ReLU → Linear(8) → ReLU → Linear(3) → Softmax → Output<br>
+        <em>Drag layers from the palette into the pipeline below.</em>
+      </div>
+      <div class="sim-area">
+        <h4 style="color:var(--muted);margin-bottom:8px;font-size:.85rem">Available Layers (drag from here):</h4>
+        <div class="layer-palette" id="nnPalette"></div>
+        <h4 style="color:var(--gold);margin:16px 0 8px;font-size:.85rem">Your Network Pipeline (drop here):</h4>
+        <div class="nn-pipeline" id="nnPipeline"></div>
+        <div id="nnShapes" style="text-align:center;margin-top:12px"></div>
+        <div id="nn-msg"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="nnCheck()">Check Network</button>
+        <button class="btn btn-outline" onclick="nnClear()">Clear Pipeline</button>
+      </div>
+    `;
+    const palette=document.getElementById('nnPalette');
+    layerTypes.forEach(lt=>{
+      const card=document.createElement('div');
+      card.className='layer-card '+lt.cls;
+      card.textContent=lt.name;
+      card.draggable=true;
+      card.dataset.lid=lt.id;
+      card.ondragstart=e=>e.dataTransfer.setData('text/plain',lt.id);
+      palette.appendChild(card);
+    });
+    const pp=document.getElementById('nnPipeline');
+    pp.ondragover=e=>{e.preventDefault();pp.classList.add('over');};
+    pp.ondragleave=()=>pp.classList.remove('over');
+    pp.ondrop=e=>{
+      e.preventDefault();pp.classList.remove('over');
+      const lid=e.dataTransfer.getData('text/plain');
+      const lt=layerTypes.find(l=>l.id===lid);
+      if(lt){
+        pipeline.push(lt.id);
+        updatePipeline();
+      }
+    };
+    updatePipeline();
+  }
+
+  function updatePipeline(){
+    const pp=document.getElementById('nnPipeline');
+    pp.innerHTML='';
+    const shapes=document.getElementById('nnShapes');
+    let shapeHTML='';
+    let currentDim=null;
+    pipeline.forEach((lid,i)=>{
+      const lt=layerTypes.find(l=>l.id===lid);
+      if(i>0){
+        const arrow=document.createElement('span');arrow.className='nn-arrow';arrow.textContent='→';
+        pp.appendChild(arrow);
+      }
+      const card=document.createElement('div');
+      card.className='layer-card '+lt.cls;
+      card.textContent=lt.name;
+      card.style.cursor='pointer';
+      card.title='Click to remove';
+      card.onclick=()=>{pipeline.splice(i,1);updatePipeline();};
+      pp.appendChild(card);
+      // compute shape
+      if(lt.id==='input')currentDim=4;
+      else if(lt.outDim&&lt.id!=='output')currentDim=lt.outDim;
+      if(currentDim){
+        shapeHTML+=`<span class="shape-label" style="display:inline-block;min-width:60px">[b,${currentDim}]</span>`;
+        if(i<pipeline.length-1)shapeHTML+='<span style="color:#ccc">→</span>';
+      }
+    });
+    if(pipeline.length===0) pp.innerHTML='<span style="color:var(--muted);font-size:.85rem">Drag layers here to build your network</span>';
+    if(shapes) shapes.innerHTML=pipeline.length?'<p style="font-size:.8rem;color:var(--muted);margin-bottom:4px">Tensor shapes flowing through:</p>'+shapeHTML:'';
+  }
+
+  window.nnCheck=()=>{
+    const msg=document.getElementById('nn-msg');
+    if(pipeline.length!==correctPipeline.length||!pipeline.every((l,i)=>l===correctPipeline[i])){
+      msg.innerHTML=`<div class="score-banner info">Not quite! Target: Input → Linear(16) → ReLU → Linear(8) → ReLU → Linear(3) → Softmax → Output<br><small>Click a layer in the pipeline to remove it.</small></div>`;
+    } else {
+      addXP(140);markDone('nn_builder');
+      msg.innerHTML=`
+        <div class="score-banner win">Perfect Network! +140 XP 🎉</div>
+        <div class="explain-box" style="margin-top:10px">
+          <strong>You built a real neural network architecture!</strong><br>
+          • <strong>Linear(16)</strong> expands 4 features to 16 hidden units (learns patterns)<br>
+          • <strong>ReLU</strong> adds non-linearity (sets negatives to 0)<br>
+          • <strong>Linear(8)</strong> compresses to 8 units (refines patterns)<br>
+          • <strong>Linear(3)</strong> outputs 3 values (one per class)<br>
+          • <strong>Softmax</strong> converts to probabilities (sum to 1.0)<br><br>
+          In PyTorch: <code>nn.Sequential(nn.Linear(4,16), nn.ReLU(), ...)</code>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      `;
+    }
+  };
+  window.nnClear=()=>{pipeline=[];updatePipeline();document.getElementById('nn-msg').innerHTML='';};
+  render();
+};
+
+// -------- TRAINING LOOP SIMULATOR --------
+sims.training_loop = (box) => {
+  let lr=0.05, epochs=0, maxEpochs=50, batchSize=4, losses=[], weights, running=false, autoTimer;
+  const trueW=[0.5,-0.3,0.8];
+  const data=[];
+  for(let i=0;i<20;i++){
+    const x=[Math.random()*2-1,Math.random()*2-1,Math.random()*2-1];
+    const y=trueW[0]*x[0]+trueW[1]*x[1]+trueW[2]*x[2]+0.2+(Math.random()*0.2-0.1);
+    data.push({x,y});
+  }
+
+  function initWeights(){weights=[Math.random()-0.5,Math.random()-0.5,Math.random()-0.5];losses=[];epochs=0;}
+  function predict(x){return weights[0]*x[0]+weights[1]*x[1]+weights[2]*x[2];}
+  function mseLoss(batch){return batch.reduce((s,d)=>{const err=predict(d.x)-d.y;return s+err*err;},0)/batch.length;}
+
+  function trainStep(){
+    const shuffled=shuffle([...data]);
+    const batch=shuffled.slice(0,batchSize);
+    // compute gradients
+    const grads=[0,0,0];
+    batch.forEach(d=>{
+      const err=predict(d.x)-d.y;
+      for(let j=0;j<3;j++)grads[j]+=2*err*d.x[j]/batch.length;
+    });
+    for(let j=0;j<3;j++)weights[j]-=lr*grads[j];
+    const loss=mseLoss(data);
+    losses.push(loss);
+    epochs++;
+  }
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🔄 Training Loop Simulator</h2><p>Epoch ${epochs} / ${maxEpochs}</p></div>
+      <div class="explain-box">
+        <strong>The training loop is the heart of ML.</strong> Every epoch repeats these steps:<br>
+        1. <strong>Forward pass:</strong> make predictions with current weights<br>
+        2. <strong>Compute loss:</strong> measure how wrong the predictions are<br>
+        3. <strong>Backward pass:</strong> calculate gradients (which direction to adjust)<br>
+        4. <strong>Update weights:</strong> nudge weights to reduce loss<br><br>
+        Watch the loss chart decrease as the model learns!
+      </div>
+      <div class="sim-area">
+        <div class="slider-row">
+          <label>Learning rate:</label>
+          <input type="range" min="0.005" max="0.3" step="0.005" value="${lr}" oninput="tlLR(this.value)">
+          <span class="val" id="tlLRV">${lr}</span>
+        </div>
+        <div class="slider-row">
+          <label>Batch size:</label>
+          <input type="range" min="1" max="20" step="1" value="${batchSize}" oninput="tlBS(this.value)">
+          <span class="val" id="tlBSV">${batchSize}</span>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px">
+          <div style="flex:1;min-width:200px">
+            <p style="font-size:.85rem;color:var(--muted);margin-bottom:6px">Weights: [${weights?weights.map(w=>w.toFixed(3)).join(', '):'...'}]</p>
+            <p style="font-size:.85rem;color:var(--muted)">True: [${trueW.join(', ')}]</p>
+            <p style="font-size:.85rem;color:var(--muted)">Loss: <strong id="tlLoss">${losses.length?losses[losses.length-1].toFixed(4):'—'}</strong></p>
+          </div>
+          <div class="live-chart" style="flex:2;min-width:280px">
+            <canvas id="tlChart" width="500" height="200"></canvas>
+          </div>
+        </div>
+        <div id="tl-msg"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="tlStep()">Step (1 epoch)</button>
+        <button class="btn btn-success" id="tlAutoBtn" onclick="tlAuto()">Auto-train</button>
+        <button class="btn btn-outline" onclick="tlReset()">Reset</button>
+      </div>
+    `;
+    drawChart();
+  }
+
+  function drawChart(){
+    const canvas=document.getElementById('tlChart');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const W=500,H=200;
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#f4f6fb';ctx.fillRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle='#e0e4ee';ctx.lineWidth=1;
+    for(let i=0;i<W;i+=50){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+    for(let i=0;i<H;i+=40){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+    if(losses.length<2)return;
+    const maxL=Math.max(...losses,0.01);
+    ctx.strokeStyle='#6e8fde';ctx.lineWidth=2;ctx.beginPath();
+    losses.forEach((l,i)=>{
+      const x=i/(losses.length-1)*W;
+      const y=H-l/maxL*(H-20)-10;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    // labels
+    ctx.fillStyle='var(--muted)';ctx.font='11px Poppins,sans-serif';
+    ctx.fillText('Loss',5,15);ctx.fillText('Epochs →',W-60,H-5);
+    ctx.fillText(maxL.toFixed(3),5,30);ctx.fillText('0',5,H-5);
+  }
+
+  window.tlLR=(v)=>{lr=parseFloat(v);document.getElementById('tlLRV').textContent=v;};
+  window.tlBS=(v)=>{batchSize=parseInt(v);document.getElementById('tlBSV').textContent=v;};
+  window.tlStep=()=>{
+    if(epochs>=maxEpochs)return;
+    trainStep();
+    render();
+    if(epochs>=maxEpochs)finishTraining();
+  };
+  window.tlAuto=()=>{
+    if(running){running=false;clearInterval(autoTimer);return;}
+    running=true;
+    autoTimer=setInterval(()=>{
+      trainStep();render();
+      if(epochs>=maxEpochs){running=false;clearInterval(autoTimer);finishTraining();}
+    },150);
+  };
+  window.tlReset=()=>{running=false;clearInterval(autoTimer);initWeights();render();};
+
+  function finishTraining(){
+    addXP(150);markDone('training_loop');
+    document.getElementById('tl-msg').innerHTML=`
+      <div class="score-banner win">Training Complete! +150 XP 🎉</div>
+      <div class="explain-box" style="margin-top:10px">
+        <strong>You ran a real training loop!</strong><br>
+        • Loss went <strong>down</strong> as the model learned (gradient descent at work!)<br>
+        • <strong>Learning rate</strong> controls step size — too high = chaotic, too low = slow<br>
+        • <strong>Batch size</strong> affects stability — larger = smoother but slower learning<br>
+        • The learned weights got close to the true values!<br><br>
+        In PyTorch: <code>optimizer.zero_grad(); loss.backward(); optimizer.step()</code>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+    `;
+  }
+  initWeights();render();
+};
+
+// -------- FULL ML PIPELINE CHALLENGE --------
+sims.full_pipeline = (box) => {
+  let phase=0;
+  // simple 2-class dataset
+  const dataset=[];
+  for(let i=0;i<30;i++){
+    const c=i<15?0:1;
+    const f1=c*2+Math.random()*2-1;
+    const f2=c*1.5+Math.random()*2-1;
+    dataset.push({f1:parseFloat(f1.toFixed(2)),f2:parseFloat(f2.toFixed(2)),label:c});
+  }
+  let trainD=[],testD=[],weights=[0.1,0.1],bias=0,trainLosses=[],predictions=[];
+
+  function sigmoid(x){return 1/(1+Math.exp(-x));}
+
+  function render(){
+    if(phase===0)renderLoad();
+    else if(phase===1)renderBuild();
+    else if(phase===2)renderTrain();
+    else renderEval();
+  }
+
+  function renderLoad(){
+    const shuffled=shuffle([...dataset]);
+    trainD=shuffled.slice(0,24);testD=shuffled.slice(24);
+    box.innerHTML=`
+      <div class="sim-header"><h2>🚀 Full ML Pipeline Challenge</h2><p>Step 1: Load & Split Data</p></div>
+      <div class="explain-box">
+        <strong>The final challenge!</strong> You'll do everything end-to-end, just like a real ML project:<br>
+        1. Load & split data → 2. Build model → 3. Train → 4. Evaluate<br><br>
+        Dataset: 30 samples, 2 features, binary classification (Class 0 vs Class 1).
+      </div>
+      <div class="steps"><span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div class="code-editor">
+          <pre style="color:#e0e0e0;margin:0"><span style="color:#c678dd">import</span> <span style="color:#61afef">torch</span>
+<span style="color:#c678dd">from</span> <span style="color:#61afef">sklearn.model_selection</span> <span style="color:#c678dd">import</span> train_test_split
+
+<span style="color:#5c6370"># Load dataset (30 samples, 2 features)</span>
+X, y = load_data(<span style="color:#98c379">"mini_dataset.csv"</span>)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=<span style="color:#d19a66">0.2</span>)
+
+<span style="color:#c678dd">print</span>(<span style="color:#98c379">f"Train: <span style="color:#d19a66">{len(X_train)}</span> samples, Test: <span style="color:#d19a66">{len(X_test)}</span> samples"</span>)</pre>
+        </div>
+        <div class="score-banner info" style="margin-top:12px">✅ Data loaded! Train: ${trainD.length} samples, Test: ${testD.length} samples</div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="fpNext()">Next: Build Model →</button></div>
+    `;
+    window.fpNext=()=>{phase=1;render();};
+  }
+
+  function renderBuild(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🚀 Full ML Pipeline Challenge</h2><p>Step 2: Build Model</p></div>
+      <div class="explain-box">
+        We'll build a simple <strong>logistic regression</strong> — a single linear layer + sigmoid. It takes 2 input features and outputs a probability (0 to 1).
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div class="code-editor">
+          <pre style="color:#e0e0e0;margin:0"><span style="color:#c678dd">class</span> <span style="color:#61afef">SimpleModel</span>(nn.Module):
+    <span style="color:#c678dd">def</span> <span style="color:#61afef">__init__</span>(self):
+        self.linear = nn.Linear(<span style="color:#d19a66">2</span>, <span style="color:#d19a66">1</span>)  <span style="color:#5c6370"># 2 features → 1 output</span>
+
+    <span style="color:#c678dd">def</span> <span style="color:#61afef">forward</span>(self, x):
+        <span style="color:#c678dd">return</span> torch.sigmoid(self.linear(x))
+
+model = SimpleModel()
+optimizer = torch.optim.SGD(model.parameters(), lr=<span style="color:#d19a66">0.1</span>)
+criterion = nn.BCELoss()  <span style="color:#5c6370"># Binary Cross-Entropy</span></pre>
+        </div>
+        <div style="margin-top:12px;text-align:center">
+          <p style="font-size:.9rem;color:var(--muted)">Architecture: <strong>Input(2) → Linear(1) → Sigmoid → Output</strong></p>
+          <div style="display:flex;justify-content:center;gap:8px;margin-top:8px">
+            <div class="layer-card input-layer" style="cursor:default">Input(2)</div>
+            <span class="nn-arrow">→</span>
+            <div class="layer-card" style="cursor:default">Linear(1)</div>
+            <span class="nn-arrow">→</span>
+            <div class="layer-card sigmoid" style="cursor:default">Sigmoid</div>
+            <span class="nn-arrow">→</span>
+            <div class="layer-card output-layer" style="cursor:default">Output</div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="fpTrain()">Next: Train →</button></div>
+    `;
+    window.fpTrain=()=>{phase=2;render();};
+  }
+
+  function renderTrain(){
+    box.innerHTML=`
+      <div class="sim-header"><h2>🚀 Full ML Pipeline Challenge</h2><p>Step 3: Train the Model</p></div>
+      <div class="explain-box">
+        Click <strong>Train Epoch</strong> to run training steps. Watch the loss decrease and the decision boundary improve!
+      </div>
+      <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot active"></span><span class="dot"></span></div>
+      <div class="sim-area">
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div class="live-chart" style="flex:1;min-width:240px">
+            <canvas id="fpChart" width="350" height="200"></canvas>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <p style="font-size:.85rem;color:var(--muted)">Weights: [${weights.map(w=>w.toFixed(3)).join(', ')}]</p>
+            <p style="font-size:.85rem;color:var(--muted)">Bias: ${bias.toFixed(3)}</p>
+            <p style="font-size:.85rem;color:var(--muted)">Epochs: <strong id="fpEp">${trainLosses.length}</strong></p>
+            <p style="font-size:.85rem;color:var(--muted)">Loss: <strong id="fpLoss">${trainLosses.length?trainLosses[trainLosses.length-1].toFixed(4):'—'}</strong></p>
+          </div>
+        </div>
+        <div id="fp-train-msg"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="fpTrainEpoch()">Train Epoch</button>
+        <button class="btn btn-success" onclick="fpTrainBatch(20)">Train 20 Epochs</button>
+        <button class="btn btn-outline" onclick="fpEvalPhase()" id="fpEvalBtn" ${trainLosses.length<5?'disabled style="opacity:.4"':''}>Evaluate →</button>
+      </div>
+    `;
+    drawFpChart();
+  }
+
+  function fpTrainOne(){
+    const lr=0.1;
+    let totalLoss=0;
+    shuffle([...trainD]).forEach(d=>{
+      const z=weights[0]*d.f1+weights[1]*d.f2+bias;
+      const pred=sigmoid(z);
+      const loss=-(d.label*Math.log(pred+1e-8)+(1-d.label)*Math.log(1-pred+1e-8));
+      totalLoss+=loss;
+      const dz=pred-d.label;
+      weights[0]-=lr*dz*d.f1;
+      weights[1]-=lr*dz*d.f2;
+      bias-=lr*dz;
+    });
+    trainLosses.push(totalLoss/trainD.length);
+  }
+
+  function drawFpChart(){
+    const canvas=document.getElementById('fpChart');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const W=350,H=200;
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#f4f6fb';ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#e0e4ee';ctx.lineWidth=1;
+    for(let i=0;i<W;i+=50){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+    for(let i=0;i<H;i+=40){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+    if(trainLosses.length<2)return;
+    const maxL=Math.max(...trainLosses,0.01);
+    ctx.strokeStyle='#e05555';ctx.lineWidth=2;ctx.beginPath();
+    trainLosses.forEach((l,i)=>{
+      const x=i/(trainLosses.length-1)*W;
+      const y=H-l/maxL*(H-20)-10;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.fillStyle='#888';ctx.font='11px sans-serif';ctx.fillText('Loss',5,15);
+  }
+
+  window.fpTrainEpoch=()=>{fpTrainOne();render();};
+  window.fpTrainBatch=(n)=>{for(let i=0;i<n;i++)fpTrainOne();render();};
+  window.fpEvalPhase=()=>{phase=3;render();};
+
+  function renderEval(){
+    // compute predictions on test set
+    predictions=testD.map(d=>{
+      const z=weights[0]*d.f1+weights[1]*d.f2+bias;
+      const prob=sigmoid(z);
+      const pred=prob>=0.5?1:0;
+      return{...d,prob:prob.toFixed(3),pred,correct:pred===d.label};
+    });
+    const accuracy=predictions.filter(p=>p.correct).length/predictions.length;
+    const tp=predictions.filter(p=>p.pred===1&&p.label===1).length;
+    const tn=predictions.filter(p=>p.pred===0&&p.label===0).length;
+    const fp=predictions.filter(p=>p.pred===1&&p.label===0).length;
+    const fn=predictions.filter(p=>p.pred===0&&p.label===1).length;
+
+    addXP(180);markDone('full_pipeline');
+    box.innerHTML=`
+      <div class="sim-header"><h2>🚀 Full ML Pipeline — Complete!</h2></div>
+      <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span></div>
+      <div class="sim-area">
+        <h4 style="color:var(--gold);text-align:center;margin-bottom:12px">Model Evaluation</h4>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center">
+          <div style="text-align:center">
+            <p style="font-size:2rem;font-weight:700;color:var(--accent2)">${(accuracy*100).toFixed(1)}%</p>
+            <p style="font-size:.85rem;color:var(--muted)">Accuracy</p>
+          </div>
+          <div style="text-align:center">
+            <h4 style="color:var(--muted);margin-bottom:8px;font-size:.85rem">Confusion Matrix</h4>
+            <div class="conf-matrix" style="grid-template-columns:repeat(3,auto)">
+              <div class="conf-cell header"></div>
+              <div class="conf-cell header">Pred 0</div>
+              <div class="conf-cell header">Pred 1</div>
+              <div class="conf-cell header">True 0</div>
+              <div class="conf-cell tn">${tn}</div>
+              <div class="conf-cell fp">${fp}</div>
+              <div class="conf-cell header">True 1</div>
+              <div class="conf-cell fn-cell">${fn}</div>
+              <div class="conf-cell tp">${tp}</div>
+            </div>
+          </div>
+        </div>
+        <table class="data-table" style="margin-top:16px">
+          <tr><th>F1</th><th>F2</th><th>True</th><th>Predicted</th><th>Prob</th><th>Result</th></tr>
+          ${predictions.map(p=>`<tr><td>${p.f1}</td><td>${p.f2}</td><td>${p.label}</td><td>${p.pred}</td><td>${p.prob}</td><td>${p.correct?'✅':'❌'}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="score-banner win">🎓 Full Pipeline Complete! +180 XP 🎉</div>
+      <div class="explain-box" style="margin-top:12px">
+        <strong>Congratulations! You've completed the entire ML pipeline!</strong><br><br>
+        1. ✅ <strong>Load & split data</strong> — train/test separation<br>
+        2. ✅ <strong>Build model</strong> — logistic regression (Linear + Sigmoid)<br>
+        3. ✅ <strong>Train</strong> — forward pass, loss, backward pass, weight update<br>
+        4. ✅ <strong>Evaluate</strong> — accuracy, confusion matrix<br><br>
+        <strong>You're ready for the real thing!</strong> Open a terminal, install PyTorch, and start building. The concepts are the same — just with real code and real data.
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map 🗺️</button></div>
+    `;
+  }
+  render();
+};
+
+// ============================
+// INIT
+// ============================
+updateXP();
+updateMap();
+</script>
+</body>
+</html>
