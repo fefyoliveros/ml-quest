@@ -155,6 +155,36 @@ canvas{display:block}
 .data-table tr.train-row{background:rgba(76,175,130,.08)}
 .data-table tr.test-row{background:rgba(110,143,222,.08)}
 
+/* ========== BONUS CARD ========== */
+.bonus-card{background:var(--surface);border:2px solid var(--accent);border-radius:var(--radius);padding:24px;max-width:560px;margin:20px auto;text-align:left}
+.bonus-card h3{color:var(--accent);margin-bottom:12px;font-size:1.1rem}
+.bonus-card p.bonus-q{font-size:1rem;margin-bottom:16px;line-height:1.6}
+.bonus-option{display:block;width:100%;text-align:left;padding:12px 16px;margin-bottom:8px;border:2px solid #d8dff0;border-radius:8px;background:#fff;font-size:.92rem;transition:all .2s;cursor:pointer}
+.bonus-option:hover{border-color:var(--accent);background:rgba(110,143,222,.06)}
+.bonus-option.correct{border-color:var(--accent2);background:rgba(76,175,130,.12);color:var(--accent2);font-weight:600}
+.bonus-option.wrong{border-color:var(--accent3);background:rgba(224,85,85,.1);color:var(--accent3);font-weight:600}
+.bonus-option:disabled{cursor:default;opacity:.7}
+.bonus-option:disabled:hover{border-color:#d8dff0;background:#fff}
+.bonus-option.correct:disabled,.bonus-option.wrong:disabled{opacity:1}
+.bonus-feedback{text-align:center;padding:12px;border-radius:var(--radius);margin-top:12px;font-weight:600;font-size:.95rem}
+.bonus-feedback.gained{background:rgba(76,175,130,.15);color:var(--accent2)}
+.bonus-feedback.lost{background:rgba(224,85,85,.15);color:var(--accent3)}
+.penalty-text{color:var(--accent3);font-weight:600}
+
+/* ========== END SCREEN ========== */
+.end-screen{max-width:700px;margin:0 auto;text-align:center}
+.end-screen .total-xp{font-size:3.5rem;font-weight:700;color:var(--accent);margin:10px 0}
+.rank-badge{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 28px;border-radius:30px;font-size:1.3rem;font-weight:700;letter-spacing:1px;margin:10px 0 20px}
+.end-screen table{width:100%;border-collapse:collapse;font-size:.82rem;margin:16px 0}
+.end-screen th{background:var(--accent);color:#fff;padding:8px 10px;font-weight:500}
+.end-screen td{padding:6px 10px;border-bottom:1px solid #e0e4ee;text-align:center}
+.end-screen .stat-row{display:flex;gap:20px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.end-screen .stat-box{background:var(--card);border-radius:var(--radius);padding:16px 24px;min-width:120px}
+.end-screen .stat-box .stat-val{font-size:1.5rem;font-weight:700;color:var(--accent)}
+.end-screen .stat-box .stat-label{font-size:.8rem;color:var(--muted)}
+.topbar .score-btn{background:var(--accent2);color:#fff;padding:6px 14px;border-radius:8px;font-size:.85rem;display:none}
+.topbar .score-btn:hover{background:#24a06e}
+
 /* ========== RESPONSIVE ========== */
 @media(max-width:600px){
   .map-grid{grid-template-columns:1fr}
@@ -172,6 +202,7 @@ canvas{display:block}
   <h1>ML QUEST</h1>
   <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
   <span class="xp-text" id="xpText">0 / 2000 XP</span>
+  <button class="score-btn" id="scoreBtnTop" onclick="showScreen('end')" style="display:none">Score</button>
 </div>
 
 <!-- MAP SCREEN -->
@@ -186,6 +217,11 @@ canvas{display:block}
   <div class="sim-container" id="simContainer"></div>
 </div>
 
+<!-- END / SCORE SCREEN -->
+<div class="screen" id="screen-end">
+  <div class="end-screen" id="endScreenContent"></div>
+</div>
+
 <script>
 // ============================
 // STATE
@@ -193,22 +229,49 @@ canvas{display:block}
 const state = {
   xp: parseInt(localStorage.getItem('mlq_xp')||'0'),
   completed: JSON.parse(localStorage.getItem('mlq_done')||'[]'),
+  mistakes: 0,
+  scores: JSON.parse(localStorage.getItem('mlq_scores')||'{}'),
+  bonusCorrect: parseInt(localStorage.getItem('mlq_bonus_correct')||'0'),
+  totalMistakes: parseInt(localStorage.getItem('mlq_total_mistakes')||'0'),
 };
 function save(){
   localStorage.setItem('mlq_xp', state.xp);
   localStorage.setItem('mlq_done', JSON.stringify(state.completed));
+  localStorage.setItem('mlq_scores', JSON.stringify(state.scores));
+  localStorage.setItem('mlq_bonus_correct', state.bonusCorrect);
+  localStorage.setItem('mlq_total_mistakes', state.totalMistakes);
 }
 function addXP(n){
-  state.xp+=n; save(); updateXP();
+  state.xp=Math.max(0, state.xp+n); save(); updateXP();
 }
 function markDone(id){
   if(!state.completed.includes(id)){state.completed.push(id);save();}
   updateMap();
 }
+function addModuleScore(id, baseXP, mistakes){
+  let bonus=0, penalty=0, final=baseXP;
+  if(mistakes===0){
+    bonus=Math.floor(baseXP*0.5);
+    final=baseXP+bonus;
+  } else {
+    penalty=Math.min(Math.floor(baseXP*0.1)*mistakes, Math.floor(baseXP*0.8));
+    final=baseXP-penalty;
+  }
+  state.scores[id]={base:baseXP, bonus:bonus, penalty:penalty, final:final, firstTry:mistakes===0};
+  state.totalMistakes+=mistakes;
+  addXP(final);
+  markDone(id);
+  state.mistakes=0;
+  save();
+  return final;
+}
 function updateXP(){
   const pct = Math.min(state.xp/2000*100,100);
   document.getElementById('xpFill').style.width=pct+'%';
   document.getElementById('xpText').textContent=state.xp+' / 2000 XP';
+  // Show/hide score button
+  const scoreBtn=document.getElementById('scoreBtnTop');
+  if(scoreBtn) scoreBtn.style.display=state.completed.length>0?'inline-block':'none';
 }
 
 // ============================
@@ -268,6 +331,7 @@ function showScreen(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
   if(name==='map')updateMap();
+  if(name==='end')showEndScreen();
 }
 
 function launchSim(id){
@@ -283,6 +347,135 @@ function launchSim(id){
 // ============================
 function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e;}
+
+// ============================
+// MODULE ORDER & BONUS QUESTIONS
+// ============================
+const moduleOrder = modules.map(m=>m.id);
+
+const bonusQuestions = {
+  sup_intro: {q:'Which best describes supervised learning?', opts:['Learning without any data','Learning from labeled examples','Learning by random guessing','Learning from unlabeled data'], ans:1},
+  classification: {q:"A classifier's output is:", opts:['A continuous number','A category or label','A probability distribution','A cluster assignment'], ans:1},
+  regression: {q:'Regression predicts:', opts:['A category','A continuous number','A boolean','A cluster'], ans:1},
+  unsup_intro: {q:'Unsupervised learning finds:', opts:['Hidden patterns without labels','Labeled categories','Supervised rules','Predefined answers'], ans:0},
+  clustering: {q:'K-Means requires specifying:', opts:['The learning rate','The loss function','The number of clusters (K)','The activation function'], ans:2},
+  anomaly: {q:'Anomaly detection is used for:', opts:['Image generation','Fraud detection','Text translation','Data labeling'], ans:1},
+  rl_intro: {q:'An RL agent learns from:', opts:['Labeled datasets','Rewards and penalties','Clustering results','Feature extraction'], ans:1},
+  decision_tree: {q:'Information gain helps choose:', opts:['The best split question','The learning rate','The number of layers','The batch size'], ans:0},
+  loss_fn: {q:'MSE punishes big errors more because:', opts:['It uses absolute values','It squares the error','It averages over batches','It clips outliers'], ans:1},
+  optimization: {q:'A learning rate too high causes:', opts:['Very slow convergence','No gradient computation','Overshooting the minimum','Perfect accuracy'], ans:2},
+  terminal_sim: {q:'Virtual environments help by:', opts:['Making code run faster','Isolating dependencies','Compressing data','Training models'], ans:1},
+  tensor_sim: {q:'For matmul(A,B), what must match?', opts:['Outer dimensions','Inner dimensions','Total element count','Data types only'], ans:1},
+  dataset_sim: {q:'Why split into train/test?', opts:['To save memory','To speed up training','Evaluate on unseen data','To reduce features'], ans:2},
+  nn_builder: {q:'Without activations, a network is:', opts:['A convolutional net','A linear equation','A decision tree','A random forest'], ans:1},
+  training_loop: {q:'The backward pass computes:', opts:['Predictions','Loss value','Gradients','Accuracy'], ans:2},
+  full_pipeline: {q:'A confusion matrix shows:', opts:['Feature importance','Correct & incorrect predictions per class','Learning rate schedule','Data distribution'], ans:1},
+};
+
+function getNextModuleId(currentId){
+  const idx=moduleOrder.indexOf(currentId);
+  if(idx<0||idx>=moduleOrder.length-1) return null;
+  return moduleOrder[idx+1];
+}
+
+function showBonusQuestion(moduleId, earnedXP, box, nextModuleId){
+  const bq=bonusQuestions[moduleId];
+  if(!bq){if(nextModuleId)launchSim(nextModuleId);else showScreen('map');return;}
+  const isLast = moduleId==='full_pipeline';
+  const labels=['A','B','C','D'];
+  let answered=false;
+  box.innerHTML=`
+    <div class="bonus-card">
+      <h3>Double or Nothing!</h3>
+      <p class="bonus-q">${bq.q}</p>
+      <div id="bonusOpts">
+        ${bq.opts.map((o,i)=>`<button class="bonus-option" data-idx="${i}" onclick="bonusAnswer(${i})">${labels[i]}) ${o}</button>`).join('')}
+      </div>
+      <div id="bonusFeedback"></div>
+      <div id="bonusNav" class="btn-row" style="margin-top:16px"></div>
+    </div>
+  `;
+  window.bonusAnswer=(idx)=>{
+    if(answered) return;
+    answered=true;
+    const btns=document.querySelectorAll('#bonusOpts .bonus-option');
+    btns.forEach(b=>{
+      b.disabled=true;
+      const bi=parseInt(b.dataset.idx);
+      if(bi===bq.ans) b.classList.add('correct');
+      if(bi===idx&&bi!==bq.ans) b.classList.add('wrong');
+    });
+    const fb=document.getElementById('bonusFeedback');
+    const nav=document.getElementById('bonusNav');
+    if(idx===bq.ans){
+      const bonusXP=earnedXP;
+      addXP(bonusXP);
+      state.bonusCorrect++;save();
+      fb.innerHTML=`<div class="bonus-feedback gained">Correct! +${bonusXP} bonus XP (doubled!)</div>`;
+    } else {
+      const penaltyXP=Math.floor(earnedXP*0.5);
+      addXP(-penaltyXP);
+      fb.innerHTML=`<div class="bonus-feedback lost">Wrong! -${penaltyXP} XP lost. Answer was: ${labels[bq.ans]}</div>`;
+    }
+    if(isLast){
+      nav.innerHTML=`<button class="btn btn-success" onclick="showScreen('end')">View Final Score &rarr;</button>`;
+    } else if(nextModuleId){
+      nav.innerHTML=`<button class="btn btn-primary" onclick="launchSim('${nextModuleId}')">Next Lesson &rarr;</button><button class="btn btn-outline" onclick="showScreen('map')">Back to Map</button>`;
+    } else {
+      nav.innerHTML=`<button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button>`;
+    }
+  };
+}
+
+function showEndScreen(){
+  const content=document.getElementById('endScreenContent');
+  let rank='ML Novice', rankClass='';
+  if(state.xp>=2000) rank='ML Legend';
+  else if(state.xp>=1500) rank='ML Master';
+  else if(state.xp>=1000) rank='ML Engineer';
+  else if(state.xp>=500) rank='ML Apprentice';
+
+  let tableRows='';
+  modules.forEach(m=>{
+    const s=state.scores[m.id];
+    if(s){
+      const bonusPen=s.bonus>0?`<span style="color:var(--accent2)">+${s.bonus}</span>`:s.penalty>0?`<span class="penalty-text">-${s.penalty}</span>`:'—';
+      tableRows+=`<tr><td>${m.icon} ${m.title}</td><td>${s.base}</td><td>${bonusPen}</td><td><strong>${s.final}</strong></td><td>${s.firstTry?'Yes':'No'}</td></tr>`;
+    } else if(state.completed.includes(m.id)){
+      tableRows+=`<tr><td>${m.icon} ${m.title}</td><td colspan="4" style="color:var(--muted)">Completed (legacy)</td></tr>`;
+    } else {
+      tableRows+=`<tr><td style="opacity:.4">${m.icon} ${m.title}</td><td colspan="4" style="color:var(--muted)">Not completed</td></tr>`;
+    }
+  });
+
+  content.innerHTML=`
+    <h2 class="section-title">Your ML Quest Score</h2>
+    <div class="total-xp">${state.xp} XP</div>
+    <div class="rank-badge">${rank}</div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-val">${state.completed.length}/${modules.length}</div><div class="stat-label">Modules Done</div></div>
+      <div class="stat-box"><div class="stat-val">${state.totalMistakes}</div><div class="stat-label">Total Mistakes</div></div>
+      <div class="stat-box"><div class="stat-val">${state.bonusCorrect}</div><div class="stat-label">Bonus Correct</div></div>
+    </div>
+    <table>
+      <tr><th>Module</th><th>Base</th><th>Bonus/Penalty</th><th>Final</th><th>First Try?</th></tr>
+      ${tableRows}
+    </table>
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button>
+      <button class="btn btn-outline" onclick="resetProgress()" style="border-color:var(--accent3);color:var(--accent3)">Reset Progress</button>
+    </div>
+  `;
+}
+
+function resetProgress(){
+  if(!confirm('Are you sure you want to reset ALL progress? This cannot be undone!')) return;
+  if(!confirm('Really? All XP, scores, and completions will be erased.')) return;
+  localStorage.removeItem('mlq_xp');localStorage.removeItem('mlq_done');
+  localStorage.removeItem('mlq_scores');localStorage.removeItem('mlq_bonus_correct');
+  localStorage.removeItem('mlq_total_mistakes');
+  location.reload();
+}
 
 // ============================
 // SIMULATORS
@@ -345,7 +538,15 @@ sims.sup_intro = (box) => {
     });
     const res=document.getElementById('sup-result');
     if(total<6){res.innerHTML='<div class="score-banner info">Drag all 6 items first!</div>';return;}
-    if(correct===6){res.innerHTML='<div class="score-banner win">Perfect! +60 XP 🎉</div>';addXP(60);markDone('sup_intro');}
+    if(correct>=5){
+      const mistakes=6-correct;
+      state.mistakes=mistakes;
+      const mod=modules.find(m=>m.id==='sup_intro');
+      const earnedXP=addModuleScore('sup_intro',mod.xp,mistakes);
+      const nextId=getNextModuleId('sup_intro');
+      res.innerHTML=`<div class="score-banner win">${correct}/6 correct! +${earnedXP} XP${mistakes===0?' (First-try bonus!)':''}</div>`;
+      setTimeout(()=>showBonusQuestion('sup_intro',earnedXP,box,nextId),1200);
+    }
     else res.innerHTML=`<div class="score-banner info">${correct}/6 correct — try again!</div>`;
   };
 };
@@ -422,6 +623,9 @@ sims.classification = (box) => {
   }
 
   function renderResult(){
+    const mod=modules.find(m=>m.id==='classification');
+    const earnedXP=addModuleScore('classification',mod.xp,state.mistakes);
+    const nextId=getNextModuleId('classification');
     box.innerHTML=`
       <div class="sim-header"><h2>🎯 Classification — Complete!</h2></div>
       <div class="explain-box">
@@ -432,9 +636,9 @@ sims.classification = (box) => {
         Real ML classifiers (like Decision Trees or Neural Networks) do this with thousands of examples!
       </div>
       <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span></div>
-      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP${state.mistakes===0?' (First-try bonus!)':''}</div>
     `;
+    setTimeout(()=>showBonusQuestion('classification',earnedXP,box,nextId),1200);
   }
 
   function setupBuckets(ids){
@@ -460,7 +664,7 @@ sims.classification = (box) => {
       document.getElementById(bid).querySelectorAll('.drag-item').forEach(d=>{tot++;if(d.dataset.c===expect)ok++;});
     });
     if(tot<4){document.getElementById('clf-res').innerHTML='<div class="score-banner info">Classify all animals first!</div>';return;}
-    if(ok>=3){phase=2;addXP(100);markDone('classification');render();}
+    if(ok>=3){state.mistakes=4-ok;phase=2;render();}
     else document.getElementById('clf-res').innerHTML=`<div class="score-banner info">${ok}/4 — try again!</div>`;
   };
   render();
@@ -551,7 +755,11 @@ sims.regression = (box) => {
   };
   window.regFinish=()=>{
     if(points.length<3){alert('Add at least 3 points first!');return;}
-    addXP(100);markDone('regression');
+    const avg=points.length?points.reduce((s,p)=>s+Math.abs((400-p.y)-(intercept+slope*p.x)),0)/points.length:0;
+    const mistakes=avg>30?2:avg>15?1:0;
+    const mod=modules.find(m=>m.id==='regression');
+    const earnedXP=addModuleScore('regression',mod.xp,mistakes);
+    const nextId=getNextModuleId('regression');
     box.innerHTML=`
       <div class="sim-header"><h2>📈 Regression — Complete!</h2></div>
       <div class="explain-box">
@@ -561,9 +769,9 @@ sims.regression = (box) => {
         3. That line can now <strong>predict</strong> new values!<br><br>
         The "error" you saw is called the <strong>loss</strong> — real ML tries to make it as small as possible using math (optimization).
       </div>
-      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP${mistakes===0?' (First-try bonus!)':''}</div>
     `;
+    setTimeout(()=>showBonusQuestion('regression',earnedXP,box,nextId),1200);
   };
   draw();
 };
@@ -609,109 +817,164 @@ sims.unsup_intro = (box) => {
     row.style.paddingLeft='10px';
     if(answered===4){
       const res=document.getElementById('unsup-res');
-      if(score>=3){addXP(60);markDone('unsup_intro');res.innerHTML='<div class="score-banner win">Great! +60 XP 🎉</div><div class="btn-row"><button class="btn btn-primary" onclick="showScreen(\'map\')">Back to Map</button></div>';}
+      if(score>=3){
+        const mistakes=4-score;
+        const mod=modules.find(m=>m.id==='unsup_intro');
+        const earnedXP=addModuleScore('unsup_intro',mod.xp,mistakes);
+        const nextId=getNextModuleId('unsup_intro');
+        res.innerHTML=`<div class="score-banner win">${score}/4 correct! +${earnedXP} XP${mistakes===0?' (First-try bonus!)':''}</div>`;
+        setTimeout(()=>showBonusQuestion('unsup_intro',earnedXP,box,nextId),1200);
+      }
       else res.innerHTML=`<div class="score-banner info">${score}/4 — Refresh to try again!</div><div class="btn-row"><button class="btn btn-outline" onclick="launchSim('unsup_intro')">Retry</button></div>`;
     }
   }
 };
 
-// -------- CLUSTERING --------
+// -------- CLUSTERING ("Guess the Groups") --------
 sims.clustering = (box) => {
-  let dots=[], k=3, assignments=[], centroids=[], step=0, maxSteps=8;
-  // generate random clusters
+  let dots=[], selectedDot=-1, assignedCount=0, mistakes=0;
+  const colors=['#6e8fde','#4caf82','#e05555'];
+  const colorNames=['Blue','Green','Red'];
+
   function genDots(){
-    dots=[];
-    const centers=[[200,150],[500,250],[350,350]];
-    const colors=['#6e8fde','#4caf82','#e05555'];
+    dots=[];selectedDot=-1;assignedCount=0;mistakes=0;
+    const centers=[[180,130],[500,230],[340,340]];
     centers.forEach((c,ci)=>{
       for(let i=0;i<12;i++){
-        dots.push({x:c[0]+Math.random()*120-60, y:c[1]+Math.random()*100-50, trueC:ci, assigned:-1});
+        dots.push({x:c[0]+Math.random()*110-55, y:c[1]+Math.random()*90-45, trueC:ci, userC:-1});
       }
     });
     dots=shuffle(dots);
-    // random initial centroids
-    centroids=[[150,100],[400,400],[650,200]];
-    assignments=dots.map(()=>-1);
   }
 
   function render(){
     box.innerHTML=`
-      <div class="sim-header"><h2>🫧 Clustering Simulator (K-Means)</h2><p>Step ${step}/${maxSteps}</p></div>
+      <div class="sim-header"><h2>🫧 Clustering — Guess the Groups</h2></div>
       <div class="explain-box">
-        <strong>Clustering</strong> finds groups in data without labels. The <strong>K-Means</strong> algorithm works like this:<br>
-        1. Drop K pins randomly (centroids) 📍<br>
-        2. Each dot joins the nearest pin's group<br>
-        3. Move each pin to the center of its group<br>
-        4. Repeat until stable!<br><br>
-        Click <strong>"Assign"</strong> to color dots by nearest pin, then <strong>"Move Pins"</strong> to update pin positions.
+        <strong>Clustering</strong> finds groups in data without labels. Below are 36 dots in 3 natural clusters.<br><br>
+        <strong>Your task:</strong> Click a dot to select it, then click a color button to assign it to a group. Group nearby dots by the same color!<br>
+        When all dots are assigned, we'll compare your grouping to K-Means and calculate accuracy.
       </div>
       <div class="sim-area">
-        <div class="canvas-wrap"><canvas id="cluCanvas" width="700" height="400"></canvas></div>
+        <div class="canvas-wrap"><canvas id="cluCanvas" width="700" height="400" style="cursor:pointer"></canvas></div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap">
+          <span style="font-size:.85rem;color:var(--muted)">Assign selected dot to:</span>
+          ${colorNames.map((cn,i)=>`<button class="btn" style="background:${colors[i]};color:#fff;padding:8px 20px" onclick="cluAssignColor(${i})">${cn}</button>`).join('')}
+          <button class="btn btn-outline" style="padding:8px 14px;font-size:.8rem" onclick="cluClearDot()">Unassign</button>
+        </div>
+        <div style="margin-top:10px;text-align:center">
+          <div style="background:#e0e4ee;border-radius:6px;height:14px;max-width:400px;margin:0 auto;overflow:hidden">
+            <div id="cluProgress" style="height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .3s;width:0%"></div>
+          </div>
+          <p style="font-size:.8rem;color:var(--muted);margin-top:4px"><span id="cluCount">0</span> / 36 dots assigned</p>
+        </div>
+        <div id="clu-msg"></div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-primary" onclick="cluAssign()">Assign to Nearest Pin</button>
-        <button class="btn btn-success" onclick="cluMove()">Move Pins to Center</button>
+        <button class="btn btn-success" id="cluCheckBtn" onclick="cluCheck()" disabled style="opacity:.4">Check Grouping</button>
         <button class="btn btn-outline" onclick="cluReset()">Reset</button>
       </div>
-      <div id="clu-msg"></div>
     `;
-    draw();
+    drawClu();
   }
 
-  function draw(){
+  function drawClu(){
     const canvas=document.getElementById('cluCanvas');if(!canvas)return;
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,700,400);ctx.fillStyle='#e8ecf6';ctx.fillRect(0,0,700,400);
-    const colors=['#6e8fde','#4caf82','#e05555'];
     dots.forEach((d,i)=>{
-      ctx.fillStyle=d.assigned>=0?colors[d.assigned]:'#b0bdd6';
-      ctx.beginPath();ctx.arc(d.x,d.y,6,0,Math.PI*2);ctx.fill();
-    });
-    centroids.forEach((c,i)=>{
-      ctx.fillStyle=colors[i];ctx.strokeStyle='#fff';ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(c[0],c[1],12,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('📍',c[0],c[1]);
-    });
-  }
-
-  window.cluAssign=()=>{
-    dots.forEach((d,i)=>{
-      let minD=Infinity,minC=0;
-      centroids.forEach((c,ci)=>{
-        const dist=Math.hypot(d.x-c[0],d.y-c[1]);
-        if(dist<minD){minD=dist;minC=ci;}
-      });
-      d.assigned=minC;
-    });
-    step++;draw();
-    if(step>=maxSteps)finish();
-  };
-  window.cluMove=()=>{
-    centroids.forEach((c,ci)=>{
-      const members=dots.filter(d=>d.assigned===ci);
-      if(members.length){
-        c[0]=members.reduce((s,d)=>s+d.x,0)/members.length;
-        c[1]=members.reduce((s,d)=>s+d.y,0)/members.length;
+      ctx.fillStyle=d.userC>=0?colors[d.userC]:'#b0bdd6';
+      ctx.beginPath();ctx.arc(d.x,d.y,8,0,Math.PI*2);ctx.fill();
+      if(i===selectedDot){
+        ctx.strokeStyle='#1a1a2e';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(d.x,d.y,12,0,Math.PI*2);ctx.stroke();
       }
     });
-    step++;draw();
-    if(step>=maxSteps)finish();
-  };
-  window.cluReset=()=>{step=0;genDots();render();};
-
-  function finish(){
-    addXP(100);markDone('clustering');
-    document.getElementById('clu-msg').innerHTML=`
-      <div class="score-banner win">Clustering Complete! +100 XP 🎉</div>
-      <div class="explain-box" style="margin-top:12px">
-        <strong>What you just did:</strong> You ran K-Means clustering! Each step, dots got closer to their "true" group.
-        In real life, this is used to group customers, compress images, or find communities in social networks.
-      </div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
-    `;
+    // Update progress
+    assignedCount=dots.filter(d=>d.userC>=0).length;
+    const prog=document.getElementById('cluProgress');if(prog)prog.style.width=(assignedCount/36*100)+'%';
+    const cnt=document.getElementById('cluCount');if(cnt)cnt.textContent=assignedCount;
+    const checkBtn=document.getElementById('cluCheckBtn');
+    if(checkBtn){checkBtn.disabled=assignedCount<36;checkBtn.style.opacity=assignedCount<36?'.4':'1';}
   }
-  genDots();render();
+
+  // Canvas click to select dot
+  function setupCanvas(){
+    const canvas=document.getElementById('cluCanvas');if(!canvas)return;
+    canvas.onclick=e=>{
+      const rect=canvas.getBoundingClientRect();
+      const sx=canvas.width/rect.width, sy=canvas.height/rect.height;
+      const mx=(e.clientX-rect.left)*sx, my=(e.clientY-rect.top)*sy;
+      let closest=-1, closestDist=Infinity;
+      dots.forEach((d,i)=>{
+        const dist=Math.hypot(d.x-mx,d.y-my);
+        if(dist<closestDist){closestDist=dist;closest=i;}
+      });
+      if(closestDist<25) selectedDot=closest;
+      else selectedDot=-1;
+      drawClu();
+    };
+  }
+
+  window.cluAssignColor=(ci)=>{
+    if(selectedDot<0)return;
+    dots[selectedDot].userC=ci;
+    selectedDot=-1;
+    drawClu();
+  };
+  window.cluClearDot=()=>{
+    if(selectedDot<0)return;
+    dots[selectedDot].userC=-1;
+    drawClu();
+  };
+  window.cluReset=()=>{genDots();render();setTimeout(setupCanvas,50);};
+
+  window.cluCheck=()=>{
+    // Run K-Means to get ground truth assignments
+    let centroids=[[0,0],[0,0],[0,0]];
+    // Use true cluster centers as K-Means initialization
+    const trueGroups=[[],[],[]];
+    dots.forEach(d=>trueGroups[d.trueC].push(d));
+    centroids=trueGroups.map(g=>[ g.reduce((s,d)=>s+d.x,0)/g.length, g.reduce((s,d)=>s+d.y,0)/g.length ]);
+    // Assign each dot to nearest centroid (true K-Means result)
+    const kmeansAssign=dots.map(d=>{
+      let minD=Infinity,minC=0;
+      centroids.forEach((c,ci)=>{const dist=Math.hypot(d.x-c[0],d.y-c[1]);if(dist<minD){minD=dist;minC=ci;}});
+      return minC;
+    });
+    // Find best color mapping (user colors -> kmeans clusters) via permutations
+    const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+    let bestAcc=0, bestPerm=[0,1,2];
+    perms.forEach(p=>{
+      let correct=0;
+      dots.forEach((d,i)=>{if(p[d.userC]===kmeansAssign[i])correct++;});
+      const acc=correct/36;
+      if(acc>bestAcc){bestAcc=acc;bestPerm=p;}
+    });
+    const accuracy=Math.round(bestAcc*100);
+    const wrongCount=36-Math.round(bestAcc*36);
+    mistakes=wrongCount;
+    state.mistakes=mistakes;
+
+    if(accuracy>=80){
+      const mod=modules.find(m=>m.id==='clustering');
+      const earnedXP=addModuleScore('clustering', mod.xp, mistakes);
+      const nextId=getNextModuleId('clustering');
+      document.getElementById('clu-msg').innerHTML=`
+        <div class="score-banner win">Accuracy: ${accuracy}% — ${mistakes===0?'Perfect! First-try bonus!':'Good job!'} +${earnedXP} XP</div>
+        <div class="explain-box" style="margin-top:12px">
+          <strong>What you just did:</strong> You manually clustered data, just like K-Means!<br>
+          K-Means does: 1) Pick K centers 2) Assign dots to nearest center 3) Move centers 4) Repeat.<br>
+          Used for: customer segmentation, image compression, social network communities.
+        </div>
+      `;
+      setTimeout(()=>showBonusQuestion('clustering', earnedXP, box, nextId),1500);
+    } else {
+      document.getElementById('clu-msg').innerHTML=`<div class="score-banner info">Accuracy: ${accuracy}% — Need 80%+ to pass. Try regrouping nearby dots together!</div>`;
+    }
+  };
+
+  genDots();render();setTimeout(setupCanvas,50);
 };
 
 // -------- ANOMALY DETECTION --------
@@ -768,6 +1031,7 @@ sims.anomaly = (box) => {
             }
           }
         } else {
+          anomMistakes++;
           cell.style.background='rgba(255,110,110,.3)';
           setTimeout(()=>{cell.style.background='#f0f3fa';},500);
         }
@@ -776,8 +1040,11 @@ sims.anomaly = (box) => {
     });
   }
 
+  let anomMistakes=0;
   function complete(){
-    addXP(100);markDone('anomaly');
+    const mod=modules.find(m=>m.id==='anomaly');
+    const earnedXP=addModuleScore('anomaly',mod.xp,anomMistakes);
+    const nextId=getNextModuleId('anomaly');
     box.innerHTML=`
       <div class="sim-header"><h2>🕵️ Anomaly Detection — Complete!</h2></div>
       <div class="explain-box">
@@ -786,9 +1053,9 @@ sims.anomaly = (box) => {
         2. <strong>Flag outliers</strong> — anything that looks different from the majority<br><br>
         This is used to detect fraud, find broken machines, or spot unusual network activity!
       </div>
-      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP${anomMistakes===0?' (First-try bonus!)':''}</div>
     `;
+    setTimeout(()=>showBonusQuestion('anomaly',earnedXP,box,nextId),1200);
   }
   genGrid();render();
 };
@@ -900,9 +1167,11 @@ sims.rl_intro = (box) => {
     if(episodes>=50){
       const msg=document.getElementById('rl-msg');
       if(!state.completed.includes('rl_intro')){
-        addXP(120);markDone('rl_intro');
+        const mod=modules.find(m=>m.id==='rl_intro');
+        const earnedXP=addModuleScore('rl_intro',mod.xp,0);
+        const nextId=getNextModuleId('rl_intro');
         msg.innerHTML=`
-          <div class="score-banner win">RL Simulator Complete! +120 XP 🎉</div>
+          <div class="score-banner win">RL Simulator Complete! +${earnedXP} XP (First-try bonus!)</div>
           <div class="explain-box" style="margin-top:10px">
             <strong>What happened:</strong><br>
             • At first, the robot explored randomly (high exploration %)<br>
@@ -910,8 +1179,8 @@ sims.rl_intro = (box) => {
             • Over time, it found the shortest path!<br><br>
             This is called <strong>Q-Learning</strong> — the robot builds a "cheat sheet" (Q-table) of how good each move is in each position.
           </div>
-          <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
         `;
+        setTimeout(()=>showBonusQuestion('rl_intro',earnedXP,box,nextId),1500);
       }
     }
   };
@@ -999,7 +1268,10 @@ sims.decision_tree = (box) => {
   };
 
   function complete(){
-    addXP(120);markDone('decision_tree');
+    const mistakes=maxRounds-score;
+    const mod=modules.find(m=>m.id==='decision_tree');
+    const earnedXP=addModuleScore('decision_tree',mod.xp,mistakes);
+    const nextId=getNextModuleId('decision_tree');
     box.innerHTML=`
       <div class="sim-header"><h2>🌳 Decision Trees — Complete!</h2></div>
       <div class="explain-box">
@@ -1010,9 +1282,9 @@ sims.decision_tree = (box) => {
         Real decision tree algorithms pick the BEST question at each step — the one that splits the data most evenly. This is called <strong>information gain</strong>.<br><br>
         Score: ${score}/${maxRounds}
       </div>
-      <div class="score-banner win">Module Complete! +120 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP${mistakes===0?' (First-try bonus!)':''}</div>
     `;
+    setTimeout(()=>showBonusQuestion('decision_tree',earnedXP,box,nextId),1200);
   }
   startRound();
 };
@@ -1101,7 +1373,11 @@ sims.loss_fn = (box) => {
   };
 
   function renderDone(){
-    addXP(100);markDone('loss_fn');
+    const mae=points.reduce((s,p,i)=>s+Math.abs(p.y-predictions[i]),0)/points.length;
+    const mistakes=mae>10?1:0;
+    const mod=modules.find(m=>m.id==='loss_fn');
+    const earnedXP=addModuleScore('loss_fn',mod.xp,mistakes);
+    const nextId=getNextModuleId('loss_fn');
     box.innerHTML=`
       <div class="sim-header"><h2>📏 Learning Criterion — Complete!</h2></div>
       <div class="explain-box">
@@ -1111,9 +1387,9 @@ sims.loss_fn = (box) => {
         3. <strong>MSE</strong> punishes big errors more (because of squaring)<br><br>
         In real ML, the computer uses math (gradient descent) to automatically adjust predictions and minimize loss — which is exactly what the next module covers!
       </div>
-      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP${mistakes===0?' (First-try bonus!)':''}</div>
     `;
+    setTimeout(()=>showBonusQuestion('loss_fn',earnedXP,box,nextId),1200);
   }
   render();
 };
@@ -1211,9 +1487,11 @@ sims.optimization = (box) => {
   window.optReset=()=>{ballX=100;trail=[ballX];steps=0;running=false;clearInterval(autoInterval);render();};
 
   function finishOpt(){
-    addXP(120);markDone('optimization');
+    const mod=modules.find(m=>m.id==='optimization');
+    const earnedXP=addModuleScore('optimization',mod.xp,0);
+    const nextId=getNextModuleId('optimization');
     document.getElementById('opt-msg').innerHTML=`
-      <div class="score-banner win">Optimization Complete! +120 XP 🎉</div>
+      <div class="score-banner win">Optimization Complete! +${earnedXP} XP (First-try bonus!)</div>
       <div class="explain-box" style="margin-top:10px">
         <strong>What you learned:</strong><br>
         • <strong>Gradient</strong> = the slope (tells you which way is downhill)<br>
@@ -1222,8 +1500,8 @@ sims.optimization = (box) => {
         • <strong>Local minimum</strong> = a valley that isn't the deepest one (sometimes you get stuck!)<br><br>
         This is how ALL neural networks learn — they adjust their numbers to roll the "loss ball" downhill!
       </div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
     `;
+    setTimeout(()=>showBonusQuestion('optimization',earnedXP,box,nextId),1500);
   }
   render();
 };
@@ -1240,7 +1518,7 @@ sims.terminal_sim = (box) => {
     {instruction:'List directory contents. Type: <strong>ls</strong>',cmd:'ls',response:'env/    train.py'},
     {instruction:'Run the script. Type: <strong>python train.py</strong>',cmd:'python train.py',response:'Hello from your ML project!\nPyTorch version: 2.1.0\nCUDA available: False\nReady to train!'},
   ];
-  let taskIdx=0,history=[];
+  let taskIdx=0,history=[],termMistakes=0;
 
   function render(){
     box.innerHTML=`
@@ -1273,10 +1551,13 @@ sims.terminal_sim = (box) => {
             history.push({cmd:val,response:tasks[taskIdx].response});
             taskIdx++;
             if(taskIdx>=tasks.length){
-              addXP(100);markDone('terminal_sim');
+              const mod=modules.find(m=>m.id==='terminal_sim');
+              const earnedXP=addModuleScore('terminal_sim',mod.xp,termMistakes);
+              window._termEarnedXP=earnedXP;
             }
             render();
           } else {
+            termMistakes++;
             const errDiv=document.createElement('div');errDiv.className='term-line err';
             errDiv.textContent='Command not recognized. Try: '+expected;
             termOut.appendChild(errDiv);
@@ -1288,8 +1569,10 @@ sims.terminal_sim = (box) => {
       termOut.appendChild(row);
       setTimeout(()=>inp.focus(),100);
     } else {
+      const earnedXP=window._termEarnedXP||100;
+      const nextId=getNextModuleId('terminal_sim');
       document.getElementById('term-msg').innerHTML=`
-        <div class="score-banner win">Terminal Mastery! +100 XP 🎉</div>
+        <div class="score-banner win">Terminal Mastery! +${earnedXP} XP${termMistakes===0?' (First-try bonus!)':''}</div>
         <div class="explain-box" style="margin-top:10px">
           <strong>You learned:</strong><br>
           • <strong>mkdir / cd / ls</strong> — navigate the filesystem<br>
@@ -1298,8 +1581,8 @@ sims.terminal_sim = (box) => {
           • <strong>python script.py</strong> — run your code<br><br>
           These are the first things you'll do in any real ML project!
         </div>
-        <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
       `;
+      setTimeout(()=>showBonusQuestion('terminal_sim',earnedXP,box,nextId),1500);
     }
   }
   render();
@@ -1307,7 +1590,7 @@ sims.terminal_sim = (box) => {
 
 // -------- TENSOR OPERATIONS SIMULATOR --------
 sims.tensor_sim = (box) => {
-  let step=0;
+  let step=0, tensorMistakes=0;
   const challenges=[
     {title:'Create a Tensor',instruction:'Type: <strong>tensor([1, 2, 3])</strong>',expected:'tensor([1, 2, 3])',
      result:{shape:'[3]',values:[[1,2,3]],desc:'A 1D tensor (vector) with 3 elements'}},
@@ -1343,7 +1626,7 @@ sims.tensor_sim = (box) => {
         <div id="tensorVis" style="margin-top:16px"></div>
       </div>
       `:`
-      <div class="score-banner win">Tensor Mastery! +120 XP 🎉</div>
+      <div class="score-banner win">Tensor Mastery! +${window._tensorEarnedXP||120} XP${tensorMistakes===0?' (First-try bonus!)':''}</div>
       <div class="explain-box">
         <strong>You learned:</strong><br>
         • Tensors hold numbers in any shape (1D, 2D, 3D+)<br>
@@ -1352,7 +1635,7 @@ sims.tensor_sim = (box) => {
         • <strong>matmul</strong> is the core operation in neural networks (inner dims must match!)<br><br>
         In PyTorch: <code>torch.tensor()</code>, <code>.reshape()</code>, <code>torch.matmul()</code>
       </div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div id="tensorBonusArea"></div>
       `}
     `;
     if(ch){
@@ -1364,13 +1647,21 @@ sims.tensor_sim = (box) => {
           if(val===ch.expected){
             showTensorResult(ch.result);
             step++;
-            if(step>=challenges.length){addXP(120);markDone('tensor_sim');}
+            if(step>=challenges.length){
+              const mod=modules.find(m=>m.id==='tensor_sim');
+              window._tensorEarnedXP=addModuleScore('tensor_sim',mod.xp,tensorMistakes);
+            }
             setTimeout(render,2000);
           } else {
+            tensorMistakes++;
             document.getElementById('tensorVis').innerHTML=`<div class="score-banner info">Not quite — try: ${ch.expected}</div>`;
           }
         }
       });
+    } else {
+      const nextId=getNextModuleId('tensor_sim');
+      const bonusArea=document.getElementById('tensorBonusArea');
+      if(bonusArea) setTimeout(()=>showBonusQuestion('tensor_sim',window._tensorEarnedXP||120,box,nextId),800);
     }
   }
 
@@ -1517,7 +1808,9 @@ sims.dataset_sim = (box) => {
   }
 
   function renderDone(){
-    addXP(100);markDone('dataset_sim');
+    const mod=modules.find(m=>m.id==='dataset_sim');
+    const earnedXP=addModuleScore('dataset_sim',mod.xp,0);
+    const nextId=getNextModuleId('dataset_sim');
     box.innerHTML=`
       <div class="sim-header"><h2>📊 Data Pipeline — Complete!</h2></div>
       <div class="explain-box">
@@ -1527,9 +1820,9 @@ sims.dataset_sim = (box) => {
         3. <strong>Normalize</strong> — scale features to a common range<br><br>
         In PyTorch: <code>torch.utils.data.DataLoader</code>, <code>sklearn.model_selection.train_test_split</code>, <code>sklearn.preprocessing.StandardScaler</code>
       </div>
-      <div class="score-banner win">Module Complete! +100 XP 🎉</div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
+      <div class="score-banner win">Module Complete! +${earnedXP} XP (First-try bonus!)</div>
     `;
+    setTimeout(()=>showBonusQuestion('dataset_sim',earnedXP,box,nextId),1200);
   }
   doSplit();render();
 };
@@ -1633,9 +1926,11 @@ sims.nn_builder = (box) => {
     if(pipeline.length!==correctPipeline.length||!pipeline.every((l,i)=>l===correctPipeline[i])){
       msg.innerHTML=`<div class="score-banner info">Not quite! Target: Input → Linear(16) → ReLU → Linear(8) → ReLU → Linear(3) → Softmax → Output<br><small>Click a layer in the pipeline to remove it.</small></div>`;
     } else {
-      addXP(140);markDone('nn_builder');
+      const mod=modules.find(m=>m.id==='nn_builder');
+      const earnedXP=addModuleScore('nn_builder',mod.xp,0);
+      const nextId=getNextModuleId('nn_builder');
       msg.innerHTML=`
-        <div class="score-banner win">Perfect Network! +140 XP 🎉</div>
+        <div class="score-banner win">Perfect Network! +${earnedXP} XP (First-try bonus!)</div>
         <div class="explain-box" style="margin-top:10px">
           <strong>You built a real neural network architecture!</strong><br>
           • <strong>Linear(16)</strong> expands 4 features to 16 hidden units (learns patterns)<br>
@@ -1645,8 +1940,8 @@ sims.nn_builder = (box) => {
           • <strong>Softmax</strong> converts to probabilities (sum to 1.0)<br><br>
           In PyTorch: <code>nn.Sequential(nn.Linear(4,16), nn.ReLU(), ...)</code>
         </div>
-        <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
       `;
+      setTimeout(()=>showBonusQuestion('nn_builder',earnedXP,box,nextId),1500);
     }
   };
   window.nnClear=()=>{pipeline=[];updatePipeline();document.getElementById('nn-msg').innerHTML='';};
@@ -1769,9 +2064,11 @@ sims.training_loop = (box) => {
   window.tlReset=()=>{running=false;clearInterval(autoTimer);initWeights();render();};
 
   function finishTraining(){
-    addXP(150);markDone('training_loop');
+    const mod=modules.find(m=>m.id==='training_loop');
+    const earnedXP=addModuleScore('training_loop',mod.xp,0);
+    const nextId=getNextModuleId('training_loop');
     document.getElementById('tl-msg').innerHTML=`
-      <div class="score-banner win">Training Complete! +150 XP 🎉</div>
+      <div class="score-banner win">Training Complete! +${earnedXP} XP (First-try bonus!)</div>
       <div class="explain-box" style="margin-top:10px">
         <strong>You ran a real training loop!</strong><br>
         • Loss went <strong>down</strong> as the model learned (gradient descent at work!)<br>
@@ -1780,8 +2077,8 @@ sims.training_loop = (box) => {
         • The learned weights got close to the true values!<br><br>
         In PyTorch: <code>optimizer.zero_grad(); loss.backward(); optimizer.step()</code>
       </div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map</button></div>
     `;
+    setTimeout(()=>showBonusQuestion('training_loop',earnedXP,box,nextId),1500);
   }
   initWeights();render();
 };
@@ -1959,7 +2256,9 @@ criterion = nn.BCELoss()  <span style="color:#5c6370"># Binary Cross-Entropy</sp
     const fp=predictions.filter(p=>p.pred===1&&p.label===0).length;
     const fn=predictions.filter(p=>p.pred===0&&p.label===1).length;
 
-    addXP(180);markDone('full_pipeline');
+    const fpMistakes=predictions.filter(p=>!p.correct).length;
+    const mod=modules.find(m=>m.id==='full_pipeline');
+    const earnedXP=addModuleScore('full_pipeline',mod.xp,fpMistakes);
     box.innerHTML=`
       <div class="sim-header"><h2>🚀 Full ML Pipeline — Complete!</h2></div>
       <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span></div>
@@ -1990,17 +2289,17 @@ criterion = nn.BCELoss()  <span style="color:#5c6370"># Binary Cross-Entropy</sp
           ${predictions.map(p=>`<tr><td>${p.f1}</td><td>${p.f2}</td><td>${p.label}</td><td>${p.pred}</td><td>${p.prob}</td><td>${p.correct?'✅':'❌'}</td></tr>`).join('')}
         </table>
       </div>
-      <div class="score-banner win">🎓 Full Pipeline Complete! +180 XP 🎉</div>
+      <div class="score-banner win">Full Pipeline Complete! +${earnedXP} XP${fpMistakes===0?' (First-try bonus!)':''}</div>
       <div class="explain-box" style="margin-top:12px">
         <strong>Congratulations! You've completed the entire ML pipeline!</strong><br><br>
-        1. ✅ <strong>Load & split data</strong> — train/test separation<br>
-        2. ✅ <strong>Build model</strong> — logistic regression (Linear + Sigmoid)<br>
-        3. ✅ <strong>Train</strong> — forward pass, loss, backward pass, weight update<br>
-        4. ✅ <strong>Evaluate</strong> — accuracy, confusion matrix<br><br>
-        <strong>You're ready for the real thing!</strong> Open a terminal, install PyTorch, and start building. The concepts are the same — just with real code and real data.
+        1. <strong>Load & split data</strong> — train/test separation<br>
+        2. <strong>Build model</strong> — logistic regression (Linear + Sigmoid)<br>
+        3. <strong>Train</strong> — forward pass, loss, backward pass, weight update<br>
+        4. <strong>Evaluate</strong> — accuracy, confusion matrix<br><br>
+        <strong>You're ready for the real thing!</strong>
       </div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="showScreen('map')">Back to Map 🗺️</button></div>
     `;
+    setTimeout(()=>showBonusQuestion('full_pipeline',earnedXP,box,null),1500);
   }
   render();
 };
