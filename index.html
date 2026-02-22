@@ -185,6 +185,31 @@ canvas{display:block}
 .topbar .score-btn{background:var(--accent2);color:#fff;padding:6px 14px;border-radius:8px;font-size:.85rem;display:none}
 .topbar .score-btn:hover{background:#24a06e}
 
+/* ========== REAL LIFE ML EXPERIENCE ========== */
+.rlml-btn{background:#2d7a4f;color:#fff;padding:6px 14px;border-radius:8px;font-size:.85rem;font-weight:600;border:none;cursor:pointer;transition:background .2s}
+.rlml-btn:hover{background:#1f5c3a}
+.rlml-earnings{font-size:.95rem;font-weight:700;color:#2d7a4f;white-space:nowrap}
+.rlml-map-card{background:var(--card);border-radius:var(--radius);padding:20px;cursor:pointer;transition:transform .15s,box-shadow .15s;border:2px solid #b8ddc8;position:relative}
+.rlml-map-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(45,122,79,.15)}
+.rlml-map-card.done{border-color:#2d7a4f;background:rgba(45,122,79,.06)}
+.rlml-map-card .badge-green{position:absolute;top:12px;right:12px;background:#2d7a4f;color:#fff;border-radius:12px;padding:3px 10px;font-size:.75rem;font-weight:600}
+.rlml-map-card .badge-dollar{position:absolute;top:12px;right:12px;background:#e8f5ee;color:#2d7a4f;border-radius:12px;padding:3px 10px;font-size:.75rem;font-weight:600}
+.rlml-map-card h3{font-size:1rem;margin:8px 0 4px;color:var(--text)}
+.rlml-map-card p{font-size:.82rem;color:var(--muted);line-height:1.4}
+.rlml-map-card .mission-icon{font-size:1.8rem;display:block;margin-bottom:4px}
+.rlml-map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding:16px 0}
+.rlml-end{max-width:700px;margin:0 auto;text-align:center}
+.rlml-end .total-earn{font-size:3.5rem;font-weight:700;color:#2d7a4f;margin:10px 0}
+.rlml-rank-badge{display:inline-block;background:linear-gradient(135deg,#2d7a4f,#4caf82);color:#fff;padding:10px 28px;border-radius:30px;font-size:1.3rem;font-weight:700;letter-spacing:1px;margin:10px 0 20px}
+.rlml-end table{width:100%;border-collapse:collapse;font-size:.82rem;margin:16px 0}
+.rlml-end th{background:#2d7a4f;color:#fff;padding:8px 10px;font-weight:500}
+.rlml-end td{padding:6px 10px;border-bottom:1px solid #e0e4ee;text-align:center}
+.rlml-end .stat-row{display:flex;gap:20px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.rlml-end .stat-box{background:var(--card);border-radius:var(--radius);padding:16px 24px;min-width:120px}
+.rlml-end .stat-box .stat-val{font-size:1.5rem;font-weight:700;color:#2d7a4f}
+.rlml-end .stat-box .stat-label{font-size:.8rem;color:var(--muted)}
+.phase-header{background:linear-gradient(90deg,#2d7a4f22,transparent);border-left:3px solid #2d7a4f;padding:8px 14px;border-radius:0 8px 8px 0;margin-bottom:14px;font-weight:600;font-size:.95rem;color:#2d7a4f}
+
 /* ========== RESPONSIVE ========== */
 @media(max-width:600px){
   .map-grid{grid-template-columns:1fr}
@@ -199,10 +224,13 @@ canvas{display:block}
 <!-- TOP BAR -->
 <div class="topbar">
   <button class="home-btn" onclick="showScreen('map')">Map</button>
+  <button class="rlml-btn" onclick="showScreen('rlml-map')" style="margin-left:6px">Real ML</button>
   <h1>ML QUEST</h1>
-  <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+  <div class="xp-bar" id="xpBarWrap"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
   <span class="xp-text" id="xpText">0 / 2000 XP</span>
+  <span class="rlml-earnings" id="rlmlEarnDisplay" style="display:none">$0</span>
   <button class="score-btn" id="scoreBtnTop" onclick="showScreen('end')" style="display:none">Score</button>
+  <button class="rlml-btn" id="rlmlScoreBtn" onclick="showScreen('rlml-end')" style="display:none;margin-left:6px">Results</button>
 </div>
 
 <!-- MAP SCREEN -->
@@ -220,6 +248,24 @@ canvas{display:block}
 <!-- END / SCORE SCREEN -->
 <div class="screen" id="screen-end">
   <div class="end-screen" id="endScreenContent"></div>
+</div>
+
+<!-- REAL LIFE ML: MAP SCREEN -->
+<div class="screen" id="screen-rlml-map">
+  <h2 class="section-title">Real Life ML Experience</h2>
+  <p class="section-sub">You just got hired as an ML engineer. Complete missions to earn dollars and ship your first ML product!</p>
+  <div style="text-align:center;margin-bottom:8px"><span id="rlmlMapEarn" style="font-size:1.4rem;font-weight:700;color:#2d7a4f">$0 earned</span></div>
+  <div class="rlml-map-grid" id="rlmlMapGrid"></div>
+</div>
+
+<!-- REAL LIFE ML: SIMULATOR SCREEN -->
+<div class="screen" id="screen-rlml-sim">
+  <div class="sim-container" id="rlmlSimContainer"></div>
+</div>
+
+<!-- REAL LIFE ML: END SCREEN -->
+<div class="screen" id="screen-rlml-end">
+  <div class="rlml-end" id="rlmlEndContent"></div>
 </div>
 
 <script>
@@ -330,8 +376,12 @@ function updateMap(){
 function showScreen(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
-  if(name==='map')updateMap();
-  if(name==='end')showEndScreen();
+  if(name==='map'){updateMap();rlmlSetTopbarMode('mlq');}
+  if(name==='end'){showEndScreen();rlmlSetTopbarMode('mlq');}
+  if(name==='sim') rlmlSetTopbarMode('mlq');
+  if(name==='rlml-map'){rlmlUpdateMap();rlmlSetTopbarMode('rlml');}
+  if(name==='rlml-sim') rlmlSetTopbarMode('rlml');
+  if(name==='rlml-end'){rlmlShowEndScreen();rlmlSetTopbarMode('rlml');}
 }
 
 function launchSim(id){
@@ -2305,10 +2355,1631 @@ criterion = nn.BCELoss()  <span style="color:#5c6370"># Binary Cross-Entropy</sp
 };
 
 // ============================
+// REAL LIFE ML — STATE & HELPERS
+// ============================
+const rlmlState = {
+  earnings: parseInt(localStorage.getItem('rlml_earnings')||'0'),
+  completed: JSON.parse(localStorage.getItem('rlml_done')||'[]'),
+  mistakes: 0,
+  scores: JSON.parse(localStorage.getItem('rlml_scores')||'{}'),
+  bonusCorrect: parseInt(localStorage.getItem('rlml_bonus_correct')||'0'),
+  totalMistakes: parseInt(localStorage.getItem('rlml_total_mistakes')||'0'),
+};
+function rlmlSave(){
+  localStorage.setItem('rlml_earnings', rlmlState.earnings);
+  localStorage.setItem('rlml_done', JSON.stringify(rlmlState.completed));
+  localStorage.setItem('rlml_scores', JSON.stringify(rlmlState.scores));
+  localStorage.setItem('rlml_bonus_correct', rlmlState.bonusCorrect);
+  localStorage.setItem('rlml_total_mistakes', rlmlState.totalMistakes);
+}
+function rlmlAddEarnings(n){
+  rlmlState.earnings=Math.max(0,rlmlState.earnings+n);
+  rlmlSave(); rlmlUpdateTopbar();
+}
+function rlmlMarkDone(id){
+  if(!rlmlState.completed.includes(id)){rlmlState.completed.push(id);rlmlSave();}
+  rlmlUpdateMap();
+}
+function rlmlAddModuleScore(id, base, mistakes){
+  let bonus=0, penalty=0, final=base;
+  if(mistakes===0){bonus=Math.floor(base*0.5);final=base+bonus;}
+  else{penalty=Math.min(Math.floor(base*0.1)*mistakes,Math.floor(base*0.8));final=base-penalty;}
+  rlmlState.scores[id]={base,bonus,penalty,final,firstTry:mistakes===0};
+  rlmlState.totalMistakes+=mistakes;
+  rlmlAddEarnings(final);
+  rlmlMarkDone(id);
+  rlmlState.mistakes=0;
+  rlmlSave();
+  return final;
+}
+function rlmlUpdateTopbar(){
+  document.getElementById('rlmlEarnDisplay').textContent='$'+rlmlState.earnings.toLocaleString();
+  document.getElementById('rlmlMapEarn').textContent='$'+rlmlState.earnings.toLocaleString()+' earned';
+  const resultsBtn=document.getElementById('rlmlScoreBtn');
+  if(resultsBtn) resultsBtn.style.display=rlmlState.completed.length>0?'inline-block':'none';
+}
+function rlmlSetTopbarMode(mode){
+  // mode: 'rlml' or 'mlq'
+  const xpBar=document.getElementById('xpBarWrap');
+  const xpText=document.getElementById('xpText');
+  const earnDisplay=document.getElementById('rlmlEarnDisplay');
+  const scoreBtn=document.getElementById('scoreBtnTop');
+  const resultsBtn=document.getElementById('rlmlScoreBtn');
+  if(mode==='rlml'){
+    xpBar.style.display='none'; xpText.style.display='none';
+    earnDisplay.style.display='inline';
+    if(rlmlState.completed.length>0 && resultsBtn) resultsBtn.style.display='inline-block';
+    if(scoreBtn) scoreBtn.style.display='none';
+  } else {
+    xpBar.style.display=''; xpText.style.display='';
+    earnDisplay.style.display='none';
+    if(resultsBtn) resultsBtn.style.display='none';
+    if(scoreBtn) scoreBtn.style.display=state.completed.length>0?'inline-block':'none';
+  }
+}
+
+// ============================
+// REAL LIFE ML — MODULES
+// ============================
+const rlmlModules = [
+  {id:'biz_problem',icon:'💼',title:'The Business Brief',desc:'Map business problems to the right ML approach.',base:500},
+  {id:'ml_lifecycle',icon:'🗺️',title:'The ML Roadmap',desc:'Order the ML lifecycle stages and spot broken pipelines.',base:600},
+  {id:'data_quest',icon:'🔬',title:'Data Due Diligence',desc:'Audit a dataset: find and fix quality issues.',base:700},
+  {id:'model_select',icon:'⚔️',title:'Pick Your Weapon',desc:'Choose the right model for each business scenario.',base:700},
+  {id:'random_forest',icon:'🌲',title:'Forest for the Trees',desc:'Build a Random Forest and write scikit-learn code.',base:800},
+  {id:'real_code',icon:'👁️',title:'Reading the Source',desc:'Understand real PyTorch code and fill in the blanks.',base:900},
+  {id:'fit_problems',icon:'📉',title:'The Goldilocks Zone',desc:'Diagnose overfitting/underfitting and prescribe cures.',base:800},
+  {id:'optimizers',icon:'⚙️',title:'Tuning the Engine',desc:'Race SGD vs Adam and fix a non-converging model.',base:900},
+  {id:'metrics_biz',icon:'📊',title:'The Scorecard',desc:'Build confusion matrices and calculate precision/recall/F1.',base:800},
+  {id:'capstone',icon:'🚀',title:'Ship It!',desc:'Full end-to-end pipeline capstone: frame → data → model → deploy.',base:1200},
+];
+
+// ============================
+// REAL LIFE ML — MAP
+// ============================
+function rlmlUpdateMap(){
+  const grid=document.getElementById('rlmlMapGrid');
+  if(!grid) return;
+  grid.innerHTML='';
+  rlmlModules.forEach((m,i)=>{
+    const done=rlmlState.completed.includes(m.id);
+    const s=rlmlState.scores[m.id];
+    const card=document.createElement('div');
+    card.className='rlml-map-card'+(done?' done':'');
+    card.innerHTML=`
+      <span class="mission-icon">${m.icon}</span>
+      ${done?`<span class="badge-green">DONE ✓</span>`:`<span class="badge-dollar">$${m.base}</span>`}
+      <h3>${i+1}. ${m.title}</h3>
+      <p>${m.desc}</p>
+      ${done&&s?`<p style="margin-top:6px;font-size:.8rem;color:#2d7a4f;font-weight:600">Earned: $${s.final.toLocaleString()}</p>`:''}
+    `;
+    card.onclick=()=>rlmlLaunchSim(m.id);
+    grid.appendChild(card);
+  });
+}
+function rlmlLaunchSim(id){
+  showScreen('rlml-sim');
+  const container=document.getElementById('rlmlSimContainer');
+  container.innerHTML='<p style="text-align:center;color:var(--muted)">Loading mission...</p>';
+  const launcher=rlmlSims[id];
+  if(launcher) launcher(container);
+}
+
+// ============================
+// REAL LIFE ML — BONUS QUESTIONS
+// ============================
+const rlmlBonusQuestions={
+  biz_problem:{q:"When is ML overkill vs simple rules?",opts:["Always use ML for accuracy","When the pattern is simple and well-understood","When data is available","When accuracy matters"],ans:1},
+  ml_lifecycle:{q:"Data leakage happens when:",opts:["Model trains too long","Test data info leaks into training","Too many features are used","Data is not normalized"],ans:1},
+  data_quest:{q:"The best fix for class imbalance is:",opts:["Always oversample","Always undersample","Depends on context (class weights, SMOTE, or collect more data)","Delete the minority class"],ans:2},
+  model_select:{q:"Random Forest beats Logistic Regression when:",opts:["Data is perfectly linearly separable","There are non-linear feature interactions","Dataset is tiny","You need maximum interpretability"],ans:1},
+  random_forest:{q:"Bagging (Bootstrap Aggregating) reduces:",opts:["Bias","Variance","Both equally","Neither"],ans:1},
+  real_code:{q:"model.eval() in PyTorch:",opts:["Evaluates model accuracy","Disables dropout and batch norm updates","Starts training","Saves the model"],ans:1},
+  fit_problems:{q:"Early stopping monitors:",opts:["Training loss","Validation loss","Test accuracy","Learning rate"],ans:1},
+  optimizers:{q:"Adam combines:",opts:["SGD and dropout","Momentum and adaptive learning rates","L1 and L2 regularization","Batch and stochastic gradient descent"],ans:1},
+  metrics_biz:{q:"High recall is critical for:",opts:["Spam filters (false positives ok)","Medical screening (minimize false negatives)","Ad click prediction","Product recommendations"],ans:1},
+  capstone:{q:"Before deploying, you must:",opts:["Train as long as possible","Test on truly held-out data","Use the biggest model","Maximize training accuracy"],ans:1},
+};
+
+function rlmlShowBonusQuestion(missionId, earned, container, nextFn){
+  const bq=rlmlBonusQuestions[missionId];
+  if(!bq) return;
+  const div=document.createElement('div');
+  div.className='bonus-card';
+  div.style.marginTop='24px';
+  div.innerHTML=`
+    <h3>💰 Bonus Round — Double or Nothing!</h3>
+    <p class="bonus-q">${bq.q}</p>
+    ${bq.opts.map((o,i)=>`<button class="bonus-option" onclick="rlmlHandleBonus(this,${i},${bq.ans},${earned},'${missionId}')">${o}</button>`).join('')}
+    <div class="bonus-feedback" id="rlmlBonusFb" style="display:none"></div>
+  `;
+  container.appendChild(div);
+}
+function rlmlHandleBonus(btn, chosen, correct, earned, missionId){
+  const container=btn.closest('.bonus-card');
+  container.querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('rlmlBonusFb');
+  fb.style.display='block';
+  if(chosen===correct){
+    btn.classList.add('correct');
+    const bonus=Math.floor(earned*1.0); // +100% of earned
+    rlmlAddEarnings(bonus);
+    rlmlState.bonusCorrect++; rlmlSave();
+    if(rlmlState.scores[missionId]) rlmlState.scores[missionId].final+=bonus;
+    rlmlSave();
+    fb.className='bonus-feedback gained';
+    fb.textContent=`Correct! +$${bonus.toLocaleString()} bonus earned!`;
+  } else {
+    btn.classList.add('wrong');
+    container.querySelectorAll('.bonus-option')[correct].classList.add('correct');
+    const loss=Math.floor(earned*0.5); // -50% of earned
+    rlmlAddEarnings(-loss);
+    if(rlmlState.scores[missionId]) rlmlState.scores[missionId].final=Math.max(0,rlmlState.scores[missionId].final-loss);
+    rlmlSave();
+    fb.className='bonus-feedback lost';
+    fb.textContent=`Wrong! -$${loss.toLocaleString()} deducted.`;
+  }
+  setTimeout(()=>{
+    const mapBtn=document.createElement('button');
+    mapBtn.className='btn'; mapBtn.style.marginTop='16px';
+    mapBtn.textContent='← Back to Missions';
+    mapBtn.onclick=()=>showScreen('rlml-map');
+    container.appendChild(mapBtn);
+  },1200);
+}
+
+// ============================
+// REAL LIFE ML — SIMS REGISTRY
+// ============================
+const rlmlSims = {};
+
+// ============================
+// MISSION 1 — THE BUSINESS BRIEF
+// ============================
+rlmlSims.biz_problem = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='biz_problem');
+  let phase=1, mistakes=0;
+  const problems=[
+    {text:'Detect spam emails',correct:'Classification'},
+    {text:'Forecast next month\'s sales',correct:'Regression'},
+    {text:'Group customers by behavior',correct:'Clustering'},
+    {text:'Flag unusual credit card transactions',correct:'Anomaly Detection'},
+    {text:'Suggest products a user might buy',correct:'Recommendation'},
+    {text:'Analyze customer reviews for sentiment',correct:'NLP'},
+  ];
+  const buckets=['Classification','Regression','Clustering','Anomaly Detection','Recommendation','NLP'];
+  let placed={}, dragId=null;
+  const mlRulesQ=[
+    {q:'Should you use ML to check if a number is negative?',opts:['Yes','No — simple rule'],ans:1,exp:'A single comparison operator handles this perfectly. ML is overkill.'},
+    {q:'Should you use ML to identify cats in photos?',opts:['Yes — patterns are too complex for rules','No — use pixel rules'],ans:0,exp:'Images have millions of feature combinations. ML is the right tool.'},
+    {q:'Should you use ML to convert Celsius to Fahrenheit?',opts:['Yes','No — it\'s a formula'],ans:1,exp:'F = C×9/5+32. Known formula → no ML needed.'},
+  ];
+  let mlRulesIdx=0, mlRulesMistakes=0;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlB1Area"></div>
+    `;
+    renderPhase1();
+  }
+  function renderPhase1(){
+    placed={};
+    const area=document.getElementById('rlmlB1Area');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Map each problem to the right ML approach</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <p style="font-weight:600;margin-bottom:10px">Business Problems</p>
+          <div id="probCards" style="display:flex;flex-direction:column;gap:8px">
+            ${problems.map((p,i)=>`<div class="drag-item" id="prob${i}" draggable="true" style="background:#f0f4ff;border:2px solid #d0d8f0;border-radius:8px;padding:10px 14px;cursor:grab;font-size:.9rem">${p.text}</div>`).join('')}
+          </div>
+        </div>
+        <div style="flex:2;min-width:260px">
+          <p style="font-weight:600;margin-bottom:10px">ML Approach Buckets</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="bucketGrid">
+            ${buckets.map(b=>`
+              <div class="drop-bucket" id="bucket_${b.replace(/ /g,'_')}" style="min-height:60px;border:2px dashed #b0b8d0;border-radius:8px;padding:8px;font-size:.85rem;font-weight:600;color:var(--muted)"
+                ondragover="event.preventDefault()" ondrop="window._rlmlDrop(event,'${b}')">
+                ${b}<div class="bucket-content" id="bc_${b.replace(/ /g,'_')}"></div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <p id="b1Feedback" style="margin-top:12px;min-height:20px"></p>
+      <button class="btn" style="margin-top:8px;background:#2d7a4f;color:#fff" onclick="window._rlmlCheckB1()">Check Answers</button>
+    `;
+    problems.forEach((_,i)=>{
+      document.getElementById('prob'+i).addEventListener('dragstart',e=>{dragId=i;e.dataTransfer.effectAllowed='move';});
+    });
+  }
+  window._rlmlDrop=(e,bucket)=>{
+    e.preventDefault();
+    if(dragId===null) return;
+    placed[dragId]=bucket;
+    const bc=document.getElementById('bc_'+bucket.replace(/ /g,'_'));
+    bc.innerHTML=`<span style="background:#2d7a4f;color:#fff;border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:500;display:inline-block;margin-top:4px">${problems[dragId].text}</span>`;
+    document.getElementById('prob'+dragId).style.opacity='0.4';
+    dragId=null;
+  };
+  window._rlmlCheckB1=()=>{
+    let wrong=0;
+    problems.forEach((p,i)=>{
+      if(placed[i]!==p.correct){wrong++;}
+    });
+    mistakes+=wrong;
+    const fb=document.getElementById('b1Feedback');
+    if(wrong===0){
+      fb.innerHTML='<span style="color:#2d7a4f;font-weight:600">✓ All correct! Great job!</span>';
+      setTimeout(()=>renderPhase2(),1000);
+    } else {
+      fb.innerHTML=`<span style="color:#e0554a;font-weight:600">${wrong} incorrect. Check: ${problems.filter((_,i)=>placed[i]!==problems[i].correct).map(p=>p.text+' → '+p.correct).join(', ')}</span>`;
+      setTimeout(()=>renderPhase2(),2000);
+    }
+  };
+  function renderPhase2(){
+    const area=document.getElementById('rlmlB1Area');
+    const q=mlRulesQ[mlRulesIdx];
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: ML or Simple Rules? (${mlRulesIdx+1}/${mlRulesQ.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p class="bonus-q">${q.q}</p>
+        ${q.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlMlRules(this,${i},${q.ans},'${q.exp.replace(/'/g,"\\'")}')">${o}</button>`).join('')}
+        <div id="mlrFb" style="display:none;margin-top:10px;padding:10px;border-radius:8px;font-size:.9rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlMlRules=(btn,chosen,ans,exp)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('mlrFb');
+    fb.style.display='block';
+    if(chosen===ans){
+      btn.classList.add('correct');
+      fb.style.background='rgba(45,122,79,.12)'; fb.style.color='#2d7a4f';
+      fb.innerHTML='✓ Correct! '+exp;
+    } else {
+      btn.classList.add('wrong');
+      btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');
+      mlRulesMistakes++; mistakes++;
+      fb.style.background='rgba(224,85,85,.1)'; fb.style.color='#e0554a';
+      fb.innerHTML='✗ '+exp;
+    }
+    setTimeout(()=>{
+      mlRulesIdx++;
+      if(mlRulesIdx<mlRulesQ.length){renderPhase2();}
+      else{finishMission();}
+    },1600);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlB1Area');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>You mapped business problems to ML types and judged when ML is the right tool.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 2 — THE ML ROADMAP
+// ============================
+rlmlSims.ml_lifecycle = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='ml_lifecycle');
+  let mistakes=0;
+  const stages=['Problem Definition','Data Collection','Data Cleaning','Feature Engineering','Model Training','Model Evaluation','Deployment','Monitoring'];
+  let order=[], shuffled=[...stages].sort(()=>Math.random()-.5);
+  const stageQ=[
+    {stage:'Problem Definition',q:'What happens here?',opts:['Write model code','Define success metrics and ML task type','Deploy to production','Split data'],ans:1},
+    {stage:'Data Collection',q:'What happens here?',opts:['Train the model','Gather raw data from sources','Tune hyperparameters','Build the API'],ans:1},
+    {stage:'Data Cleaning',q:'What happens here?',opts:['Visualize results','Handle missing values, outliers, duplicates','Deploy model','Add more layers'],ans:1},
+    {stage:'Feature Engineering',q:'What happens here?',opts:['Create and transform input features','Monitor model drift','Write unit tests','Pick a cloud provider'],ans:1},
+  ];
+  let sqIdx=0;
+  const pipelines=[
+    {steps:['Problem Definition','Data Collection','Model Training','Deployment'],missing:'Data Cleaning & Feature Engineering',idx:2},
+    {steps:['Problem Definition','Data Cleaning','Feature Engineering','Model Training','Deployment'],missing:'Model Evaluation',idx:4},
+    {steps:['Data Collection','Data Cleaning','Feature Engineering','Model Training','Model Evaluation','Deployment'],missing:'Problem Definition',idx:0},
+  ];
+  let pipeIdx=0;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlLCArea"></div>
+    `;
+    renderPhase1();
+  }
+  function renderPhase1(){
+    order=[];
+    const area=document.getElementById('rlmlLCArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Drag the ML lifecycle stages into the correct order</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <p style="font-weight:600;margin-bottom:8px">Stages (drag from here)</p>
+          <div id="stagePool" style="display:flex;flex-direction:column;gap:6px">
+            ${shuffled.map((s,i)=>`<div class="drag-item" id="stage${i}" draggable="true" style="background:#f0f4ff;border:2px solid #d0d8f0;border-radius:8px;padding:8px 12px;cursor:grab;font-size:.88rem">${s}</div>`).join('')}
+          </div>
+        </div>
+        <div style="flex:1.5;min-width:240px">
+          <p style="font-weight:600;margin-bottom:8px">Your pipeline (drop here in order)</p>
+          <div id="pipelineZone" style="display:flex;flex-direction:column;gap:6px;min-height:200px;border:2px dashed #b0b8d0;border-radius:8px;padding:10px"
+            ondragover="event.preventDefault()" ondrop="window._rlmlDropStage(event)">
+            <p style="color:var(--muted);font-size:.85rem">Drop stages here in order</p>
+          </div>
+        </div>
+      </div>
+      <p id="lcFb1" style="margin-top:12px;min-height:20px"></p>
+      <button class="btn" style="margin-top:8px;background:#2d7a4f;color:#fff" onclick="window._rlmlCheckLC()">Check Order</button>
+    `;
+    shuffled.forEach((s,i)=>{
+      document.getElementById('stage'+i).addEventListener('dragstart',e=>{e.dataTransfer.setData('text',s);});
+    });
+  }
+  window._rlmlDropStage=(e)=>{
+    e.preventDefault();
+    const s=e.dataTransfer.getData('text');
+    if(!order.includes(s)) order.push(s);
+    const zone=document.getElementById('pipelineZone');
+    zone.innerHTML=order.map((st,i)=>`<div style="background:#e8f5ee;border:2px solid #2d7a4f;border-radius:8px;padding:8px 12px;font-size:.88rem">${i+1}. ${st}</div>`).join('');
+  };
+  window._rlmlCheckLC=()=>{
+    let wrong=0;
+    order.forEach((s,i)=>{if(s!==stages[i])wrong++;});
+    if(order.length<stages.length) wrong+=stages.length-order.length;
+    mistakes+=wrong;
+    document.getElementById('lcFb1').innerHTML=wrong===0
+      ?'<span style="color:#2d7a4f;font-weight:600">✓ Perfect order!</span>'
+      :`<span style="color:#e0554a;font-weight:600">${wrong} stage(s) out of place. Correct: ${stages.join(' → ')}</span>`;
+    setTimeout(()=>renderPhase2(),1800);
+  };
+  function renderPhase2(){
+    const area=document.getElementById('rlmlLCArea');
+    const q=stageQ[sqIdx];
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: What happens at each stage? (${sqIdx+1}/${stageQ.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:4px">Stage: <strong>${q.stage}</strong></p>
+        <p class="bonus-q">${q.q}</p>
+        ${q.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlStageQ(this,${i},${q.ans})">${o}</button>`).join('')}
+        <div id="sqFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlStageQ=(btn,chosen,ans)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('sqFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.textContent='✓ Correct!';}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ Incorrect.';}
+    setTimeout(()=>{sqIdx++;if(sqIdx<stageQ.length)renderPhase2();else renderPhase3();},1400);
+  };
+  function renderPhase3(){
+    const area=document.getElementById('rlmlLCArea');
+    const p=pipelines[pipeIdx];
+    area.innerHTML=`
+      <div class="phase-header">Phase 3: Spot the broken pipeline (${pipeIdx+1}/${pipelines.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p style="font-weight:600;margin-bottom:10px">This pipeline is missing a critical step. Which step?</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center">
+          ${p.steps.map((s,i)=>`<span style="background:#e8f5ee;border:1px solid #b8ddc8;border-radius:6px;padding:4px 10px;font-size:.82rem">${s}</span>${i<p.steps.length-1?'<span style="color:var(--muted)">→</span>':''}`).join('')}
+        </div>
+        ${stages.filter(s=>!p.steps.includes(s)).map(s=>`<button class="bonus-option" onclick="window._rlmlPipeline(this,'${s}','${p.missing}')">${s}</button>`).join('')}
+        <div id="pipeFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlPipeline=(btn,chosen,missing)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('pipeFb');
+    fb.style.display='block';
+    // The missing field may contain multiple stages for first pipeline
+    const isCorrect=missing.includes(chosen);
+    if(isCorrect){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.textContent='✓ Correct! '+chosen+' is missing.';}
+    else{btn.classList.add('wrong');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ The missing step is: '+missing;}
+    setTimeout(()=>{pipeIdx++;if(pipeIdx<pipelines.length)renderPhase3();else finishMission();},1600);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlLCArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>You mastered the ML lifecycle — the roadmap every real ML engineer follows.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 3 — DATA DUE DILIGENCE
+// ============================
+rlmlSims.data_quest = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='data_quest');
+  let mistakes=0;
+  // Dataset with planted issues
+  const rows=[
+    {id:1,age:25,income:50000,score:'good',label:'No',issues:[]},
+    {id:2,age:null,income:48000,score:'fair',label:'No',issues:['missing']},
+    {id:3,age:32,income:999999,score:'good',label:'Yes',issues:['outlier']},
+    {id:4,age:25,income:50000,score:'good',label:'No',issues:['duplicate']},
+    {id:5,age:45,income:72000,score:'excellent',label:'No',issues:[]},
+    {id:6,age:29,income:null,score:'poor',label:'Yes',issues:['missing']},
+    {id:7,age:-5,income:35000,score:'fair',label:'No',issues:['outlier']},
+    {id:8,age:38,income:61000,score:'1',label:'Yes',issues:['wrong_type']},
+    {id:9,age:51,income:88000,score:'good',label:'No',issues:[]},
+    {id:10,age:33,income:57000,score:'fair',label:'Yes',issues:[]},
+  ];
+  // 8 No vs 2 Yes → class imbalance issue
+  const issueTypes=['missing','outlier','duplicate','wrong_type','class_imbalance'];
+  const fixes={
+    missing:['Impute with mean/median','Drop rows with null','Leave as-is'],
+    outlier:['Clip to valid range','Drop extreme values','Leave as-is'],
+    duplicate:['Remove duplicate rows','Keep both rows','Flag for review'],
+    wrong_type:['Encode as ordinal/category','Convert to numeric if possible','Leave as string'],
+    class_imbalance:['Use class_weight="balanced"','Oversample minority with SMOTE','Use raw accuracy only'],
+  };
+  const correctFixes={missing:0,outlier:0,duplicate:0,wrong_type:0,class_imbalance:0};
+  let selectedRows=new Set(), checkedIssues=new Set(), fixPhaseIdx=0;
+  const issuesInData=['missing','outlier','duplicate','wrong_type','class_imbalance'];
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlDQArea"></div>
+    `;
+    renderPhase1();
+  }
+  function renderPhase1(){
+    const area=document.getElementById('rlmlDQArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Click every row that has a data quality issue (5 issues to find)</div>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Hint: Look for nulls, impossible values, duplicates, wrong data types, and class imbalance (check labels)</p>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="width:100%;font-size:.84rem">
+          <thead><tr><th>ID</th><th>Age</th><th>Income</th><th>Credit Score</th><th>Default</th></tr></thead>
+          <tbody>
+            ${rows.map((r,i)=>`<tr id="dqrow${i}" style="cursor:pointer;transition:background .15s" onclick="window._rlmlToggleRow(${i})">
+              <td>${r.id}</td>
+              <td>${r.age===null?'<span style="color:#e0554a;font-weight:600">NULL</span>':r.age}</td>
+              <td>${r.income===null?'<span style="color:#e0554a;font-weight:600">NULL</span>':r.income.toLocaleString()}</td>
+              <td>${r.score}</td>
+              <td>${r.label}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);margin-top:8px">⚠️ Also check for class imbalance in the Default column (8 No vs 2 Yes)</p>
+      <div id="dqSelected" style="margin-top:8px;font-size:.85rem;color:var(--muted)">Selected: none</div>
+      <button class="btn" style="margin-top:10px;background:#2d7a4f;color:#fff" onclick="window._rlmlCheckDQ()">Check Selected Rows</button>
+    `;
+  }
+  window._rlmlToggleRow=(i)=>{
+    const tr=document.getElementById('dqrow'+i);
+    if(selectedRows.has(i)){selectedRows.delete(i);tr.style.background='';}
+    else{selectedRows.add(i);tr.style.background='rgba(224,85,85,.15)';}
+    document.getElementById('dqSelected').textContent='Selected rows: '+[...selectedRows].map(x=>x+1).join(', ');
+  };
+  window._rlmlCheckDQ=()=>{
+    // Rows with issues: 1(missing),2(outlier),3(duplicate),5(missing),6(outlier),7(wrong_type)
+    const issueRows=new Set([1,2,3,5,6,7]); // 0-indexed
+    let wrong=0;
+    selectedRows.forEach(r=>{if(!issueRows.has(r))wrong++;});
+    issueRows.forEach(r=>{if(!selectedRows.has(r))wrong++;});
+    mistakes+=wrong;
+    renderPhase2();
+  };
+  function renderPhase2(){
+    const issue=issuesInData[fixPhaseIdx];
+    const area=document.getElementById('rlmlDQArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: Pick the correct fix for each issue type (${fixPhaseIdx+1}/${issuesInData.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:4px">Issue type: <strong>${issue.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</strong></p>
+        <p class="bonus-q">What is the best approach for handling <strong>${issue.replace(/_/g,' ')}</strong> in this dataset?</p>
+        ${fixes[issue].map((f,i)=>`<button class="bonus-option" onclick="window._rlmlFix(this,${i},${correctFixes[issue]},'${issue}')">${f}</button>`).join('')}
+        <div id="fixFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlFix=(btn,chosen,ans,issue)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('fixFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.textContent='✓ Good choice!';}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ That\'s not ideal for this case.';}
+    setTimeout(()=>{fixPhaseIdx++;if(fixPhaseIdx<issuesInData.length)renderPhase2();else finishMission();},1400);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlDQArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>"Garbage in, garbage out" — clean data is the foundation of every ML system.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 4 — PICK YOUR WEAPON
+// ============================
+rlmlSims.model_select = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='model_select');
+  let mistakes=0, qIdx=0;
+  const scenarios=[
+    {
+      scenario:'A bank needs to approve/deny loans. Regulators require you to explain every decision.',
+      constraint:'Must be fully interpretable',
+      opts:['Neural Network','Logistic Regression','Random Forest','SVM'],
+      ans:1, exp:'Logistic Regression produces clear coefficients you can explain to regulators and customers.'
+    },
+    {
+      scenario:'Predict house prices given 50 numeric features with complex non-linear interactions.',
+      constraint:'Max accuracy, data size: 100k rows',
+      opts:['Linear Regression','KNN','Random Forest','Logistic Regression'],
+      ans:2, exp:'Random Forest handles non-linear feature interactions well and scales to 100k rows efficiently.'
+    },
+    {
+      scenario:'Classify handwritten digits from images (28×28 pixels = 784 features).',
+      constraint:'High-dimensional image data',
+      opts:['Decision Tree','KNN','Logistic Regression','Neural Network'],
+      ans:3, exp:'Neural Networks excel at learning hierarchical patterns in high-dimensional image data.'
+    },
+    {
+      scenario:'A startup has only 200 labeled training examples for email classification.',
+      constraint:'Very small dataset',
+      opts:['Deep Neural Network','Logistic Regression','ResNet','Transformer'],
+      ans:1, exp:'With only 200 examples, simple models like Logistic Regression beat overparameterized deep learning.'
+    },
+    {
+      scenario:'Detect fraudulent transactions — the dataset is 99.9% legitimate, 0.1% fraud.',
+      constraint:'Extreme class imbalance, cost of missing fraud is high',
+      opts:['Raw accuracy optimization','Recall-optimized Random Forest','R² metric optimization','Minimize training loss only'],
+      ans:1, exp:'Focus on Recall to minimize missed fraud. Optimize the right metric, not just accuracy.'
+    },
+  ];
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlMSArea"></div>
+    `;
+    renderQ();
+  }
+  function renderQ(){
+    const s=scenarios[qIdx];
+    const area=document.getElementById('rlmlMSArea');
+    area.innerHTML=`
+      <div class="phase-header">Scenario ${qIdx+1} of ${scenarios.length}</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p style="background:#f0f4ff;border-radius:8px;padding:10px 14px;font-size:.9rem;margin-bottom:10px">${s.scenario}</p>
+        <p style="font-size:.82rem;font-weight:600;color:#2d7a4f;margin-bottom:12px">Constraint: ${s.constraint}</p>
+        <p class="bonus-q">Which model should you use?</p>
+        ${s.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlPickModel(this,${i},${s.ans},'${s.exp.replace(/'/g,"\\'")}',${qIdx})">${o}</button>`).join('')}
+        <div id="msFb" style="display:none;margin-top:8px;padding:10px;border-radius:8px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlPickModel=(btn,chosen,ans,exp,idx)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('msFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.innerHTML='✓ '+exp;}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.innerHTML='✗ '+exp;}
+    setTimeout(()=>{qIdx++;if(qIdx<scenarios.length)renderQ();else finishMission();},2000);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlMSArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>Choosing the right model for the business context is a core ML engineering skill.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 5 — FOREST FOR THE TREES
+// ============================
+rlmlSims.random_forest = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='random_forest');
+  let mistakes=0, phase=1;
+  // Decision tree quiz
+  const treeQ=[
+    {q:'First split: Which feature best separates churned vs retained customers?',opts:['Customer Name','Months Since Last Login','Account ID','ZIP Code'],ans:1,exp:'Months since last login is a behavioral signal correlated with churn.'},
+    {q:'Left branch (inactive users). Next split:',opts:['Favorite Color','Number of Support Tickets','Employee Count','Font Preference'],ans:1,exp:'Support ticket frequency signals dissatisfaction — a strong churn predictor.'},
+  ];
+  let tqIdx=0;
+  const terminalCmds=[
+    {prompt:'$ Create a RandomForestClassifier with 100 trees:',expected:'RandomForestClassifier(n_estimators=100)',hint:'RandomForestClassifier(n_estimators=100)'},
+    {prompt:'$ Fit the model to training data:',expected:'.fit(X_train, y_train)',hint:'.fit(X_train, y_train)'},
+    {prompt:'$ Predict on test data:',expected:'.predict(X_test)',hint:'.predict(X_test)'},
+  ];
+  let termIdx=0;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlRFArea"></div>
+    `;
+    renderTreePhase();
+  }
+  function renderTreePhase(){
+    const q=treeQ[tqIdx];
+    const area=document.getElementById('rlmlRFArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Build a Decision Tree for Churn Prediction (${tqIdx+1}/${treeQ.length})</div>
+      <div class="explain-box" style="font-size:.85rem;margin-bottom:10px">
+        Dataset: <strong>10,000 customer records</strong><br>
+        Features: age, months_since_login, support_tickets, plan_type, monthly_spend<br>
+        Target: <strong>churned</strong> (Yes/No)
+      </div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p class="bonus-q">${q.q}</p>
+        ${q.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlTreeQ(this,${i},${q.ans},'${q.exp.replace(/'/g,"\\'")}' )">${o}</button>`).join('')}
+        <div id="rfTreeFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlTreeQ=(btn,chosen,ans,exp)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('rfTreeFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.innerHTML='✓ '+exp;}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.innerHTML='✗ '+exp;}
+    setTimeout(()=>{tqIdx++;if(tqIdx<treeQ.length)renderTreePhase();else renderForestPhase();},1600);
+  };
+  function renderForestPhase(){
+    const area=document.getElementById('rlmlRFArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: Build the Forest — See bagging in action</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <label style="font-size:.9rem;font-weight:600">Number of Trees: <span id="nTrees">10</span></label><br>
+          <input type="range" min="1" max="200" value="10" style="width:100%;margin:8px 0" oninput="window._rlmlUpdateForest(this.value,null)">
+          <label style="font-size:.9rem;font-weight:600">Max Depth: <span id="maxDepth">3</span></label><br>
+          <input type="range" min="1" max="20" value="3" style="width:100%;margin:8px 0" oninput="window._rlmlUpdateForest(null,this.value)">
+          <div id="rfStats" style="margin-top:12px;font-size:.9rem">
+            <div>Accuracy: <strong id="rfAcc">72.0%</strong></div>
+            <div style="font-size:.8rem;color:var(--muted);margin-top:4px">More trees → stable but slow<br>Deeper → fits better but may overfit</div>
+          </div>
+        </div>
+        <div style="flex:1.5;min-width:240px">
+          <canvas id="rfCanvas" width="280" height="160" style="border:1px solid #d0d8f0;border-radius:8px;background:#f9fafc"></canvas>
+        </div>
+      </div>
+      <button class="btn" style="margin-top:16px;background:#2d7a4f;color:#fff" onclick="renderTerminalPhase()">Next: Write the Code →</button>
+    `;
+    window._rlmlNTrees=10; window._rlmlDepth=3;
+    drawForestCanvas(10,3);
+  }
+  window._rlmlUpdateForest=(n,d)=>{
+    if(n!==null){window._rlmlNTrees=parseInt(n);document.getElementById('nTrees').textContent=n;}
+    if(d!==null){window._rlmlDepth=parseInt(d);document.getElementById('maxDepth').textContent=d;}
+    drawForestCanvas(window._rlmlNTrees,window._rlmlDepth);
+  };
+  function drawForestCanvas(nTrees,depth){
+    const cv=document.getElementById('rfCanvas');if(!cv)return;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,280,160);
+    // Simulated accuracy curve
+    const baseAcc=60+Math.min(nTrees,100)/100*20+Math.min(depth,8)/8*8;
+    const acc=Math.min(96,baseAcc+(Math.random()*1-0.5)).toFixed(1);
+    document.getElementById('rfAcc').textContent=acc+'%';
+    // Draw bars for tree votes
+    const barW=Math.max(2,Math.min(12,(280-20)/nTrees-1));
+    ctx.fillStyle='rgba(45,122,79,0.15)';
+    ctx.fillRect(10,10,260,140);
+    for(let i=0;i<Math.min(nTrees,40);i++){
+      const h=60+Math.random()*60;
+      const x=10+i*(260/Math.min(nTrees,40));
+      ctx.fillStyle=i%3===0?'#2d7a4f':'#4caf82';
+      ctx.fillRect(x,150-h,Math.max(3,barW),h);
+    }
+    ctx.fillStyle='#1e1e2e';
+    ctx.font='11px sans-serif';
+    ctx.fillText(`${nTrees} trees — Accuracy: ${acc}%`,10,155);
+  }
+  function renderTerminalPhase(){
+    const area=document.getElementById('rlmlRFArea');
+    const t=terminalCmds[termIdx];
+    area.innerHTML=`
+      <div class="phase-header">Phase 3: Write scikit-learn code (${termIdx+1}/${terminalCmds.length})</div>
+      <div class="explain-box" style="font-size:.85rem;margin-bottom:10px">from sklearn.ensemble import RandomForestClassifier</div>
+      <div class="terminal" style="margin-bottom:12px">
+        <div style="color:#cba6f7;margin-bottom:6px">${t.prompt}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="color:#a6e3a1">$ </span>
+          <input id="rfTermIn" type="text" style="flex:1;background:transparent;border:none;color:#cdd6f4;font-family:monospace;font-size:.9rem;outline:none" placeholder="type command..." onkeydown="if(event.key==='Enter')window._rlmlCheckTerm()">
+        </div>
+      </div>
+      <button class="btn" onclick="window._rlmlCheckTerm()">Run</button>
+      <button class="btn" style="margin-left:8px;background:#555;color:#fff" onclick="document.getElementById('rfTermIn').value='${t.hint}'">Hint</button>
+      <div id="rfTermFb" style="margin-top:10px;min-height:20px"></div>
+    `;
+    setTimeout(()=>document.getElementById('rfTermIn')&&document.getElementById('rfTermIn').focus(),100);
+  }
+  window._rlmlCheckTerm=()=>{
+    const val=(document.getElementById('rfTermIn').value||'').trim();
+    const t=terminalCmds[termIdx];
+    const fb=document.getElementById('rfTermFb');
+    const norm=s=>s.replace(/\s/g,'').toLowerCase();
+    if(norm(val).includes(norm(t.expected))){
+      fb.innerHTML=`<span style="color:#a6e3a1">✓ Correct!</span>`;
+      setTimeout(()=>{termIdx++;if(termIdx<terminalCmds.length)renderTerminalPhase();else finishMission();},1200);
+    } else {
+      mistakes++;
+      fb.innerHTML=`<span style="color:#e0554a">✗ Try: <code>${t.expected}</code></span>`;
+    }
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlRFArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>Random Forests — multiple trees voting together — are one of the most powerful and practical ML algorithms.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 6 — READING THE SOURCE
+// ============================
+rlmlSims.real_code = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='real_code');
+  let mistakes=0, phase=1;
+
+  const codeBlocks=[
+    {
+      title:'Dataset & DataLoader',
+      code:`dataset = TensorDataset(X_tensor, y_tensor)   # [1]
+loader = DataLoader(dataset, batch_size=32)   # [2]
+X_train, X_test = train_test_split(X, y)      # [3]`,
+      questions:[
+        {line:'[1]',q:'TensorDataset does what?',opts:['Loads data from disk','Wraps tensors into a dataset object','Trains the model','Normalizes features'],ans:1},
+        {line:'[2]',q:'DataLoader with batch_size=32 means:',opts:['Train on 32 examples at a time','Create 32 datasets','Use 32 threads','Train for 32 epochs'],ans:0},
+      ]
+    },
+    {
+      title:'nn.Module Definition',
+      code:`class Net(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc1 = nn.Linear(__, __)   # fill in
+        self.fc2 = nn.Linear(__, __)   # fill in
+    def forward(self, x):
+        x = torch.relu(self.fc1(x))
+        return self.fc2(x)`,
+      questions:[
+        {line:'fc1',q:'For 10 input features → 64 hidden neurons, nn.Linear takes:',opts:['nn.Linear(64, 10)','nn.Linear(10, 64)','nn.Linear(1, 1)','nn.Linear(64, 64)'],ans:1},
+        {line:'relu',q:'torch.relu(x) applies:',opts:['Softmax normalization','ReLU activation (max(0,x))','Sigmoid function','Batch normalization'],ans:1},
+      ]
+    },
+    {
+      title:'Training Loop — Put the steps in order',
+      scrambled:['loss.backward()','optimizer.zero_grad()','outputs = model(inputs)','loss = criterion(outputs, labels)','optimizer.step()'],
+      correct:['optimizer.zero_grad()','outputs = model(inputs)','loss = criterion(outputs, labels)','loss.backward()','optimizer.step()'],
+    }
+  ];
+  let bIdx=0, qIdx=0;
+  let loopOrder=[], scrambled=[...codeBlocks[2].scrambled].sort(()=>Math.random()-.5);
+  let draggedLoop=null;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlRCArea"></div>
+    `;
+    renderBlock(0,0);
+  }
+  function renderBlock(b,q){
+    bIdx=b; qIdx=q;
+    const block=codeBlocks[b];
+    const area=document.getElementById('rlmlRCArea');
+    if(b<2){
+      const quest=block.questions[q];
+      area.innerHTML=`
+        <div class="phase-header">Block ${b+1}: ${block.title} — Line ${quest.line}</div>
+        <div class="code-editor" style="margin-bottom:14px"><pre style="margin:0;font-size:.83rem;line-height:1.7">${block.code}</pre></div>
+        <div class="bonus-card" style="border-color:#b8ddc8">
+          <p class="bonus-q">${quest.q}</p>
+          ${quest.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlCodeQ(this,${i},${quest.ans},${b},${q})">${o}</button>`).join('')}
+          <div id="rcFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+        </div>
+      `;
+    } else {
+      // Training loop ordering
+      area.innerHTML=`
+        <div class="phase-header">Block 3: Training Loop — Drag steps into the correct order</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px">
+            <p style="font-weight:600;margin-bottom:8px">Steps (drag):</p>
+            <div id="loopPool" style="display:flex;flex-direction:column;gap:6px">
+              ${scrambled.map((s,i)=>`<div draggable="true" id="loop${i}" style="background:#1e1e2e;color:#a6e3a1;border-radius:6px;padding:8px 12px;font-size:.82rem;font-family:monospace;cursor:grab" ondragstart="window._rlmlLoopDrag(event,'${s.replace(/'/g,"\\'")}',${i})">${s}</div>`).join('')}
+            </div>
+          </div>
+          <div style="flex:1.5;min-width:220px">
+            <p style="font-weight:600;margin-bottom:8px">Your order (drop here):</p>
+            <div id="loopZone" style="min-height:160px;border:2px dashed #b0b8d0;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px"
+              ondragover="event.preventDefault()" ondrop="window._rlmlLoopDrop(event)">
+              <p style="color:var(--muted);font-size:.82rem">Drop steps here</p>
+            </div>
+          </div>
+        </div>
+        <p id="loopFb" style="margin-top:12px;min-height:20px"></p>
+        <button class="btn" style="margin-top:8px;background:#2d7a4f;color:#fff" onclick="window._rlmlCheckLoop()">Check Order</button>
+      `;
+    }
+  }
+  window._rlmlCodeQ=(btn,chosen,ans,b,q)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(x=>x.disabled=true);
+    const fb=document.getElementById('rcFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.textContent='✓ Correct!';}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ Incorrect.';}
+    setTimeout(()=>{
+      const block=codeBlocks[b];
+      if(q+1<block.questions.length) renderBlock(b,q+1);
+      else if(b+1<2) renderBlock(b+1,0);
+      else renderBlock(2,0);
+    },1400);
+  };
+  window._rlmlLoopDrag=(e,s,i)=>{draggedLoop={s,i};e.dataTransfer.effectAllowed='move';};
+  window._rlmlLoopDrop=(e)=>{
+    e.preventDefault();
+    if(!draggedLoop) return;
+    if(!loopOrder.includes(draggedLoop.s)) loopOrder.push(draggedLoop.s);
+    const zone=document.getElementById('loopZone');
+    zone.innerHTML=loopOrder.map((s,i)=>`<div style="background:#1e1e2e;color:#cdd6f4;border-radius:6px;padding:7px 12px;font-size:.82rem;font-family:monospace">${i+1}. ${s}</div>`).join('');
+  };
+  window._rlmlCheckLoop=()=>{
+    const correct=codeBlocks[2].correct;
+    let wrong=0;
+    loopOrder.forEach((s,i)=>{if(s!==correct[i])wrong++;});
+    if(loopOrder.length<correct.length) wrong+=correct.length-loopOrder.length;
+    mistakes+=wrong;
+    document.getElementById('loopFb').innerHTML=wrong===0
+      ?'<span style="color:#2d7a4f;font-weight:600">✓ Perfect training loop order!</span>'
+      :`<span style="color:#e0554a;font-weight:600">Correct order: ${correct.join(' → ')}</span>`;
+    setTimeout(()=>finishMission(),2000);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlRCArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>Reading and understanding real PyTorch code is the bridge from theory to production.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 7 — THE GOLDILOCKS ZONE
+// ============================
+rlmlSims.fit_problems = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='fit_problems');
+  let mistakes=0, diagIdx=0;
+  const diagnoses=[
+    {label:'Overfitting',desc:'Train loss: 0.05 | Val loss: 0.82',correct:'overfitting',opts:['Underfitting','Overfitting','Good fit','Data issue']},
+    {label:'Underfitting',desc:'Train loss: 0.75 | Val loss: 0.78',correct:'underfitting',opts:['Underfitting','Overfitting','Good fit','Data issue']},
+    {label:'Good Fit',desc:'Train loss: 0.12 | Val loss: 0.15',correct:'good_fit',opts:['Underfitting','Overfitting','Good fit','Data issue']},
+    {label:'Data Issue',desc:'Train loss: 0.30 | Val loss: 0.32 (but noisy — spikes every epoch)',correct:'data_issue',opts:['Underfitting','Overfitting','Good fit','Data issue']},
+  ];
+  const cures={
+    overfitting:['Add Dropout layers','Use weight_decay (L2 regularization)','Get more training data','Use early stopping','Reduce model complexity'],
+    underfitting:['Increase model capacity (more layers/neurons)','Train for more epochs','Reduce regularization','Add more features'],
+  };
+  let curePhase=false;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlFPArea"></div>
+    `;
+    renderSlider();
+  }
+  function renderSlider(){
+    const area=document.getElementById('rlmlFPArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Explore overfitting/underfitting with model complexity</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <label style="font-weight:600">Model Complexity: <span id="complexVal">5</span></label>
+          <input type="range" min="1" max="10" value="5" style="width:100%;margin:8px 0" oninput="window._rlmlComplex(this.value)">
+          <div id="complexDesc" style="font-size:.88rem;line-height:1.6"></div>
+        </div>
+        <canvas id="fpCanvas" width="300" height="180" style="border:1px solid #d0d8f0;border-radius:8px;background:#f9fafc"></canvas>
+      </div>
+      <button class="btn" style="margin-top:16px;background:#2d7a4f;color:#fff" onclick="renderDiagnose()">Next: Diagnose Loss Curves →</button>
+    `;
+    window._rlmlComplex(5);
+  }
+  window._rlmlComplex=(v)=>{
+    const cv=document.getElementById('complexVal');
+    const desc=document.getElementById('complexDesc');
+    const c=parseInt(v);
+    if(cv) cv.textContent=c;
+    let trainL,valL,label,color;
+    if(c<=2){trainL=0.70;valL=0.72;label='Underfitting — model too simple, high bias';color='#6e8fde';}
+    else if(c<=6){trainL=0.12+c*0.01;valL=0.14+c*0.01;label='Good fit — generalizing well';color='#2d7a4f';}
+    else{trainL=Math.max(0.02,0.12-(c-6)*0.02);valL=0.15+(c-6)*0.12;label='Overfitting — memorizing training data';color='#e0554a';}
+    if(desc) desc.innerHTML=`<span style="color:${color};font-weight:600">${label}</span><br>Train loss: <strong>${trainL.toFixed(2)}</strong> | Val loss: <strong>${valL.toFixed(2)}</strong>`;
+    drawLossCurves(trainL,valL,color);
+  };
+  function drawLossCurves(tFinal,vFinal,color){
+    const cv=document.getElementById('fpCanvas');if(!cv)return;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,300,180);
+    const epochs=30;
+    ctx.strokeStyle='rgba(110,143,222,0.7)'; ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let i=0;i<=epochs;i++){
+      const y=180-(180-40)*(1-Math.exp(-i*0.15))*((0.8-tFinal)/0.8+tFinal/0.8*i/epochs);
+      const x=10+(290/epochs)*i;
+      i===0?ctx.moveTo(x,160):ctx.lineTo(x,160-140*(1-Math.exp(-i/epochs*3))*(1-tFinal));
+    }
+    ctx.stroke();
+    ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(10,155);
+    for(let i=1;i<=epochs;i++){
+      const decay=Math.exp(-i/epochs*2.5);
+      const yv=160-140*(1-decay)*(1-vFinal)+(vFinal>tFinal+0.05?i/epochs*30:0);
+      ctx.lineTo(10+(290/epochs)*i,Math.max(10,Math.min(170,yv)));
+    }
+    ctx.stroke();
+    ctx.fillStyle='#888'; ctx.font='10px sans-serif';
+    ctx.fillText('Epochs →',250,175);
+    ctx.fillStyle='rgba(110,143,222,0.9)'; ctx.fillRect(10,10,12,3);
+    ctx.fillStyle='#333'; ctx.fillText('Train',25,16);
+    ctx.fillStyle=color; ctx.fillRect(70,10,12,3);
+    ctx.fillStyle='#333'; ctx.fillText('Validation',85,16);
+  }
+  function renderDiagnose(){
+    const d=diagnoses[diagIdx];
+    const area=document.getElementById('rlmlFPArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: Diagnose this loss curve (${diagIdx+1}/${diagnoses.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <div style="background:#f0f4ff;border-radius:8px;padding:12px 16px;margin-bottom:12px;font-family:monospace;font-size:.88rem">${d.desc}</div>
+        <p class="bonus-q">What does this describe?</p>
+        ${d.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlDiagnose(this,'${o.toLowerCase().replace(/ /g,'_')}','${d.correct}')">${o}</button>`).join('')}
+        <div id="diagFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlDiagnose=(btn,chosen,correct)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('diagFb');
+    fb.style.display='block';
+    if(chosen===correct){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.textContent='✓ Correct!';}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>{if(b.textContent.toLowerCase().replace(/ /g,'_')===correct)b.classList.add('correct');});mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ It was: '+correct.replace(/_/g,' ');}
+    setTimeout(()=>{diagIdx++;if(diagIdx<diagnoses.length)renderDiagnose();else renderCures();},1600);
+  };
+  function renderCures(){
+    const area=document.getElementById('rlmlFPArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 3: Pick the right cure</div>
+      ${['overfitting','underfitting'].map(prob=>`
+        <div class="bonus-card" style="border-color:#b8ddc8;margin-bottom:14px">
+          <p class="bonus-q">Your model is <strong>${prob}</strong>. Which TWO fixes are best?</p>
+          <div id="cure_${prob}">
+            ${[...cures[prob],...(prob==='overfitting'?cures.underfitting:cures.overfitting).slice(0,2)].sort(()=>Math.random()-.5).map((c,i)=>{
+              const isCorrect=cures[prob].includes(c);
+              return `<button class="bonus-option" onclick="window._rlmlCure(this,'${prob}',${isCorrect})">${c}</button>`;
+            }).join('')}
+          </div>
+          <div id="cureFb_${prob}" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+        </div>
+      `).join('')}
+      <button class="btn" style="background:#2d7a4f;color:#fff" onclick="finishFitMission()">Finish Mission →</button>
+    `;
+  }
+  window._rlmlCure=(btn,prob,isCorrect)=>{
+    if(btn.disabled) return;
+    if(isCorrect){btn.classList.add('correct');btn.disabled=true;}
+    else{btn.classList.add('wrong');btn.disabled=true;mistakes++;const fb=document.getElementById('cureFb_'+prob);fb.style.display='block';fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.textContent='✗ Not ideal for '+prob;}
+  };
+  window.finishFitMission=()=>{
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlFPArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>The Goldilocks zone: not too simple, not too complex — just right.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  };
+  render();
+};
+
+// ============================
+// MISSION 8 — TUNING THE ENGINE
+// ============================
+rlmlSims.optimizers = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='optimizers');
+  let mistakes=0;
+  const schedQ=[
+    {q:'Model performance has plateaued. Which scheduler?',opts:['StepLR (fixed interval)','ReduceLROnPlateau (monitors val loss)','CosineAnnealingLR','No scheduler'],ans:1,exp:'ReduceLROnPlateau reacts to stagnation by reducing LR automatically.'},
+    {q:'Training from scratch for 100 epochs, want smooth LR decay:',opts:['ReduceLROnPlateau','StepLR','CosineAnnealingLR','ConstantLR'],ans:2,exp:'CosineAnnealing provides smooth cyclical decay — great for training from scratch.'},
+    {q:'Simple baseline experiment, minimal tuning:',opts:['Custom scheduler','CosineAnnealingLR','ReduceLROnPlateau','StepLR with fixed steps'],ans:3,exp:'StepLR is simple and predictable — good for baselines.'},
+  ];
+  let schedIdx=0;
+  const termCmd={prompt:'$ Create Adam optimizer for model:',expected:'torch.optim.Adam(model.parameters(), lr=0.001)',hint:'torch.optim.Adam(model.parameters(), lr=0.001)'};
+  let animId=null, animRunning=false;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlOptArea"></div>
+    `;
+    renderRace();
+  }
+  function renderRace(){
+    const area=document.getElementById('rlmlOptArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Optimizer Race — Watch SGD vs Momentum vs Adam converge</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:200px">
+          <label style="font-weight:600">Learning Rate: <span id="lrVal">0.01</span></label>
+          <input type="range" min="1" max="100" value="10" style="width:100%;margin:8px 0" oninput="window._rlmlLR(this.value)">
+          <div id="raceStats" style="font-size:.85rem;line-height:1.8;margin-top:8px">
+            <div>🔵 SGD: step-by-step, sensitive to LR</div>
+            <div>🟠 Momentum: smoother with memory</div>
+            <div>🟢 Adam: adaptive LR per parameter</div>
+          </div>
+          <button class="btn" style="margin-top:12px;background:#2d7a4f;color:#fff" onclick="window._rlmlStartRace()">▶ Start Race</button>
+        </div>
+        <canvas id="raceCanvas" width="300" height="200" style="border:1px solid #d0d8f0;border-radius:8px;background:#1e1e2e"></canvas>
+      </div>
+      <button class="btn" style="margin-top:16px;background:#555;color:#fff" onclick="renderSchedPhase()">Skip → LR Scheduling</button>
+    `;
+    window._rlmlLR_val=0.01;
+    drawRaceCanvas([], [], []);
+  }
+  window._rlmlLR=(v)=>{
+    window._rlmlLR_val=v/1000;
+    document.getElementById('lrVal').textContent=(v/1000).toFixed(3);
+  };
+  window._rlmlStartRace=()=>{
+    if(animRunning){cancelAnimationFrame(animId);animRunning=false;}
+    const lr=window._rlmlLR_val||0.01;
+    let sgdPos=[0.9,0.8], momPos=[0.9,0.8], adamPos=[0.9,0.8];
+    let momV=[0,0];
+    let frame=0;
+    const target=[0.1,0.1];
+    animRunning=true;
+    function step(){
+      frame++;
+      const lrE=Math.min(lr,0.5);
+      // SGD
+      sgdPos[0]+=(target[0]-sgdPos[0])*lrE+(Math.random()-.5)*lrE*0.5;
+      sgdPos[1]+=(target[1]-sgdPos[1])*lrE+(Math.random()-.5)*lrE*0.5;
+      // Momentum
+      momV[0]=0.9*momV[0]+(target[0]-momPos[0])*lrE;
+      momV[1]=0.9*momV[1]+(target[1]-momPos[1])*lrE;
+      momPos[0]+=momV[0]; momPos[1]+=momV[1];
+      // Adam (faster convergence)
+      adamPos[0]+=(target[0]-adamPos[0])*Math.min(0.15,lrE*2);
+      adamPos[1]+=(target[1]-adamPos[1])*Math.min(0.15,lrE*2);
+      // Clamp
+      [sgdPos,momPos,adamPos].forEach(p=>{p[0]=Math.max(0,Math.min(1,p[0]));p[1]=Math.max(0,Math.min(1,p[1]));});
+      drawRaceCanvas([[frame,sgdPos[0],sgdPos[1]]],[[frame,momPos[0],momPos[1]]],[[frame,adamPos[0],adamPos[1]]]);
+      if(frame<120 && animRunning) animId=requestAnimationFrame(step);
+      else animRunning=false;
+    }
+    animId=requestAnimationFrame(step);
+  };
+  function drawRaceCanvas(sgd,mom,adam){
+    const cv=document.getElementById('raceCanvas');if(!cv)return;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,300,200);
+    ctx.fillStyle='#2a2a3e'; ctx.fillRect(0,0,300,200);
+    // Draw gradient landscape
+    const grd=ctx.createRadialGradient(30,170,5,30,170,250);
+    grd.addColorStop(0,'rgba(45,122,79,0.4)');
+    grd.addColorStop(1,'rgba(110,143,222,0.1)');
+    ctx.fillStyle=grd; ctx.fillRect(0,0,300,200);
+    // Target
+    ctx.beginPath(); ctx.arc(30,170,8,0,Math.PI*2); ctx.fillStyle='rgba(45,122,79,0.5)'; ctx.fill();
+    ctx.fillStyle='#a6e3a1'; ctx.font='10px sans-serif'; ctx.fillText('min',20,195);
+    // Draw paths
+    if(sgd.length){const x=30+(1-sgd[sgd.length-1][1])*240,y=20+sgd[sgd.length-1][2]*150;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#6e8fde';ctx.fill();}
+    if(mom.length){const x=30+(1-mom[mom.length-1][1])*240,y=20+mom[mom.length-1][2]*150;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#f0a500';ctx.fill();}
+    if(adam.length){const x=30+(1-adam[adam.length-1][1])*240,y=20+adam[adam.length-1][2]*150;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#a6e3a1';ctx.fill();}
+    ctx.fillStyle='#cdd6f4'; ctx.font='10px sans-serif';
+    ctx.fillText('🔵SGD  🟠Mom  🟢Adam',10,15);
+  }
+  function renderSchedPhase(){
+    if(animRunning){cancelAnimationFrame(animId);animRunning=false;}
+    const q=schedQ[schedIdx];
+    const area=document.getElementById('rlmlOptArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: LR Scheduling (${schedIdx+1}/${schedQ.length})</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p class="bonus-q">${q.q}</p>
+        ${q.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlSched(this,${i},${q.ans},'${q.exp.replace(/'/g,"\\'")}',${schedIdx})">${o}</button>`).join('')}
+        <div id="schedFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlSched=(btn,chosen,ans,exp,idx)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('schedFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.innerHTML='✓ '+exp;}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.innerHTML='✗ '+exp;}
+    setTimeout(()=>{schedIdx++;if(schedIdx<schedQ.length)renderSchedPhase();else renderTerminalPhase();},1800);
+  };
+  function renderTerminalPhase(){
+    const area=document.getElementById('rlmlOptArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 3: Write the optimizer code</div>
+      <div class="code-editor" style="margin-bottom:12px"><pre style="font-size:.83rem;margin:0">import torch.optim as optim
+model = Net()
+# Create Adam with lr=0.001:</pre></div>
+      <div class="terminal">
+        <div style="color:#cba6f7;margin-bottom:6px">${termCmd.prompt}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="color:#a6e3a1">$ </span>
+          <input id="optTermIn" type="text" style="flex:1;background:transparent;border:none;color:#cdd6f4;font-family:monospace;font-size:.9rem;outline:none" placeholder="type command..." onkeydown="if(event.key==='Enter')window._rlmlOptTerm()">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" onclick="window._rlmlOptTerm()">Run</button>
+        <button class="btn" style="background:#555;color:#fff" onclick="document.getElementById('optTermIn').value='${termCmd.hint}'">Hint</button>
+      </div>
+      <div id="optTermFb" style="margin-top:10px;min-height:20px"></div>
+    `;
+    setTimeout(()=>document.getElementById('optTermIn')&&document.getElementById('optTermIn').focus(),100);
+  }
+  window._rlmlOptTerm=()=>{
+    const val=(document.getElementById('optTermIn').value||'').trim();
+    const fb=document.getElementById('optTermFb');
+    const norm=s=>s.replace(/\s/g,'').toLowerCase();
+    if(norm(val).includes('adam') && norm(val).includes('0.001')){
+      fb.innerHTML='<span style="color:#a6e3a1">✓ optimizer = '+val+'</span>';
+      setTimeout(()=>finishMission(),1200);
+    } else {
+      mistakes++;
+      fb.innerHTML=`<span style="color:#e0554a">✗ Try: <code>${termCmd.expected}</code></span>`;
+    }
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlOptArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>Adam is your default optimizer. Tune the learning rate more than anything else.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 9 — THE SCORECARD
+// ============================
+rlmlSims.metrics_biz = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='metrics_biz');
+  let mistakes=0;
+  // 12 predictions to classify
+  const predictions=[
+    {pred:'Fraud',actual:'Fraud',type:'TP'},
+    {pred:'Fraud',actual:'Fraud',type:'TP'},
+    {pred:'Fraud',actual:'Legit',type:'FP'},
+    {pred:'Legit',actual:'Fraud',type:'FN'},
+    {pred:'Legit',actual:'Legit',type:'TN'},
+    {pred:'Legit',actual:'Legit',type:'TN'},
+    {pred:'Fraud',actual:'Fraud',type:'TP'},
+    {pred:'Legit',actual:'Fraud',type:'FN'},
+    {pred:'Legit',actual:'Legit',type:'TN'},
+    {pred:'Fraud',actual:'Legit',type:'FP'},
+    {pred:'Legit',actual:'Legit',type:'TN'},
+    {pred:'Fraud',actual:'Fraud',type:'TP'},
+  ];
+  // TP=4, FP=2, FN=2, TN=4
+  const matrix={TP:0,FP:0,FN:0,TN:0};
+  let calcPhase=false, accPhase=false, bizPhase=false;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlMtArea"></div>
+    `;
+    renderPhase1();
+  }
+  function renderPhase1(){
+    const area=document.getElementById('rlmlMtArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 1: Classify each prediction into TP/FP/FN/TN</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:14px">
+        ${predictions.map((p,i)=>`
+          <div style="background:#f0f4ff;border-radius:8px;padding:10px;font-size:.85rem">
+            <div>Predicted: <strong>${p.pred}</strong></div>
+            <div>Actual: <strong>${p.actual}</strong></div>
+            <select id="pred${i}" style="margin-top:6px;width:100%;border:1px solid #d0d8f0;border-radius:6px;padding:4px">
+              <option value="">-- pick --</option>
+              <option value="TP">TP (True Positive)</option>
+              <option value="FP">FP (False Positive)</option>
+              <option value="FN">FN (False Negative)</option>
+              <option value="TN">TN (True Negative)</option>
+            </select>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn" style="background:#2d7a4f;color:#fff" onclick="window._rlmlCheckMatrix()">Build Confusion Matrix</button>
+      <div id="matFb" style="margin-top:10px;min-height:20px"></div>
+    `;
+  }
+  window._rlmlCheckMatrix=()=>{
+    let wrong=0;
+    predictions.forEach((p,i)=>{
+      const v=document.getElementById('pred'+i).value;
+      if(v!==p.type) wrong++;
+      else matrix[p.type]++;
+    });
+    // Reset and recalculate matrix from correct values
+    Object.keys(matrix).forEach(k=>matrix[k]=0);
+    predictions.forEach(p=>matrix[p.type]++);
+    mistakes+=wrong;
+    renderPhase2(wrong);
+  };
+  function renderPhase2(prev_wrong){
+    const area=document.getElementById('rlmlMtArea');
+    const {TP,FP,FN,TN}=matrix;
+    const prec=(TP/(TP+FP)).toFixed(2);
+    const rec=(TP/(TP+FN)).toFixed(2);
+    const f1=(2*TP/(2*TP+FP+FN)).toFixed(2);
+    area.innerHTML=`
+      <div class="phase-header">Phase 2: Calculate Metrics from the Confusion Matrix</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+        <div>
+          <table style="border-collapse:collapse;font-size:.88rem">
+            <tr><td></td><td style="padding:6px 12px;font-weight:600;color:#2d7a4f">Pred: Fraud</td><td style="padding:6px 12px;font-weight:600;color:#e0554a">Pred: Legit</td></tr>
+            <tr><td style="font-weight:600;color:#2d7a4f;padding:6px 12px">Actual: Fraud</td><td style="background:#e8f5ee;border:2px solid #2d7a4f;padding:10px 16px;text-align:center;font-size:1.1rem;font-weight:700">${TP} TP</td><td style="background:#fff0f0;border:2px solid #e0554a;padding:10px 16px;text-align:center;font-size:1.1rem;font-weight:700">${FN} FN</td></tr>
+            <tr><td style="font-weight:600;color:#e0554a;padding:6px 12px">Actual: Legit</td><td style="background:#fff0f0;border:2px solid #e0554a;padding:10px 16px;text-align:center;font-size:1.1rem;font-weight:700">${FP} FP</td><td style="background:#e8f5ee;border:2px solid #2d7a4f;padding:10px 16px;text-align:center;font-size:1.1rem;font-weight:700">${TN} TN</td></tr>
+          </table>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <p style="font-weight:600;margin-bottom:10px">Calculate these metrics (enter as decimal, e.g. 0.75):</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div><label>Precision = TP/(TP+FP): <input id="precIn" type="text" placeholder="${prec}" style="width:70px;border:1px solid #d0d8f0;border-radius:6px;padding:4px 8px;font-size:.88rem"></label></div>
+            <div><label>Recall = TP/(TP+FN): <input id="recIn" type="text" placeholder="${rec}" style="width:70px;border:1px solid #d0d8f0;border-radius:6px;padding:4px 8px;font-size:.88rem"></label></div>
+            <div><label>F1 Score = 2TP/(2TP+FP+FN): <input id="f1In" type="text" placeholder="${f1}" style="width:70px;border:1px solid #d0d8f0;border-radius:6px;padding:4px 8px;font-size:.88rem"></label></div>
+          </div>
+          <button class="btn" style="margin-top:10px;background:#2d7a4f;color:#fff" onclick="window._rlmlCheckMetrics(${prec},${rec},${f1})">Check Metrics</button>
+          <div id="metFb" style="margin-top:8px;min-height:20px;font-size:.88rem"></div>
+        </div>
+      </div>
+    `;
+  }
+  window._rlmlCheckMetrics=(prec,rec,f1)=>{
+    const pIn=parseFloat(document.getElementById('precIn').value||'0');
+    const rIn=parseFloat(document.getElementById('recIn').value||'0');
+    const fIn=parseFloat(document.getElementById('f1In').value||'0');
+    let wrong=0;
+    const tol=0.05;
+    if(Math.abs(pIn-prec)>tol)wrong++;
+    if(Math.abs(rIn-rec)>tol)wrong++;
+    if(Math.abs(fIn-f1)>tol)wrong++;
+    mistakes+=wrong;
+    const fb=document.getElementById('metFb');
+    fb.innerHTML=wrong===0
+      ?`<span style="color:#2d7a4f;font-weight:600">✓ Precision: ${prec} | Recall: ${rec} | F1: ${f1}</span>`
+      :`<span style="color:#e0554a">${wrong} wrong. Answers: Precision=${prec}, Recall=${rec}, F1=${f1}</span>`;
+    setTimeout(()=>renderPhase3(),2000);
+  };
+  function renderPhase3(){
+    const area=document.getElementById('rlmlMtArea');
+    area.innerHTML=`
+      <div class="phase-header">Phase 3: Business Decision — Which metric matters most?</div>
+      <div class="bonus-card" style="border-color:#b8ddc8">
+        <p class="bonus-q">You're building a <strong>fraud detection</strong> system. Missing real fraud (false negative) costs $10,000. Wrongly flagging legitimate transactions (false positive) costs $50 in customer service. What should you optimize for?</p>
+        ${['Accuracy','Precision (minimize false positives)','Recall (minimize false negatives)','F1 Score (balanced)'].map((o,i)=>`<button class="bonus-option" onclick="window._rlmlBizDec(this,${i},2)">${o}</button>`).join('')}
+        <div id="bizFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+      </div>
+    `;
+  }
+  window._rlmlBizDec=(btn,chosen,ans)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('bizFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.innerHTML='✓ Recall! With asymmetric costs, minimize the expensive error (false negatives).';}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.innerHTML='✗ Optimize Recall — missing real fraud costs 200x more than a false alarm.';}
+    setTimeout(()=>finishMission(),2000);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlMtArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">Mission Complete!</h3>
+        <p>Metrics are business decisions. Always tie them to real costs and consequences.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// MISSION 10 — SHIP IT! (CAPSTONE)
+// ============================
+rlmlSims.capstone = (box) => {
+  const mod = rlmlModules.find(m=>m.id==='capstone');
+  let mistakes=0, phase=0;
+
+  const phases=[
+    {
+      title:'Phase 1: Frame the ML Problem',
+      desc:'An e-commerce company wants to predict which orders will be returned.',
+      questions:[
+        {q:'What type of ML problem is this?',opts:['Regression','Binary Classification','Clustering','Reinforcement Learning'],ans:1,exp:'Returned (Yes/No) → Binary Classification.'},
+        {q:'Which metric should you optimize? (Returns cost $20 each, ~15% return rate)',opts:['Accuracy only','Precision (minimize wasted processing)','Recall (catch as many returns early)','MSE'],ans:2,exp:'15% base rate → imbalanced. We want to catch returns early → maximize Recall.'},
+      ]
+    },
+    {
+      title:'Phase 2: Audit the Dataset',
+      desc:'The dataset has 50,000 orders with features: item_price, shipping_days, customer_age, item_category, return (target)',
+      questions:[
+        {q:'You notice item_price has 5% missing values. Best approach?',opts:['Drop those rows','Impute with median price','Use -1 as placeholder','Drop the column'],ans:1,exp:'Impute with median — preserves data while handling nulls appropriately.'},
+        {q:'12% of orders are returns (vs 88% non-returns). You should:',opts:['Ignore the imbalance','Use class_weight="balanced" in your model','Delete non-return rows until balanced','Report only accuracy'],ans:1,exp:'class_weight="balanced" penalizes errors on the minority class proportionally.'},
+      ]
+    },
+    {
+      title:'Phase 3: Select the Model',
+      desc:'50k rows, mix of numeric + categorical features, stakeholders want to understand predictions.',
+      questions:[
+        {q:'Which model fits best?',opts:['Deep Neural Network','Random Forest with feature importance','Raw SVM','K-Nearest Neighbors'],ans:1,exp:'Random Forest handles mixed features, scales to 50k rows, and provides feature importance for stakeholders.'},
+      ]
+    },
+    {
+      title:'Phase 4: Write Key Code',
+      terminal:{
+        prompt:'$ Fit your model to training data (sklearn syntax):',
+        expected:'.fit(X_train, y_train)',
+        hint:'.fit(X_train, y_train)'
+      }
+    },
+    {
+      title:'Phase 5: Interpret Results',
+      desc:'Your model achieves: Accuracy=91%, Precision=0.78, Recall=0.65, F1=0.71',
+      questions:[
+        {q:'The CEO asks: "What does Recall=0.65 mean in business terms?"',opts:['65% of all orders are predicted correctly','We catch 65% of actual returns early (miss 35%)','65% of flagged orders are truly returns','The model is 65% confident'],ans:1,exp:'"We catch 65% of returns before they ship — missing 35% of returns we could have prevented."'},
+        {q:'Is this model ready to deploy?',opts:['Yes, 91% accuracy is excellent','Test on held-out data first, then deploy with monitoring','No model is ever ready','Only if accuracy exceeds 95%'],ans:1,exp:'Always validate on truly held-out data and set up monitoring for model drift.'},
+      ]
+    },
+    {
+      title:'Phase 6: Deployment Strategy',
+      questions:[
+        {q:'How should the model be served in production?',opts:['Run locally on one laptop','REST API behind a gateway, versioned and monitored','Email predictions manually','Re-train every minute'],ans:1,exp:'REST API with versioning and monitoring is the industry standard for production ML.'},
+      ]
+    }
+  ];
+  let phaseIdx=0, qIdx=0;
+
+  function render(){
+    box.innerHTML=`
+      <div class="sim-header">
+        <button class="back-btn" onclick="showScreen('rlml-map')">← Missions</button>
+        <h2>${mod.icon} ${mod.title}</h2>
+        <span class="xp-badge">$${mod.base}</span>
+      </div>
+      <div class="sim-area" id="rlmlCapArea"></div>
+    `;
+    renderPhase();
+  }
+  function renderPhase(){
+    const p=phases[phaseIdx];
+    const area=document.getElementById('rlmlCapArea');
+    if(p.terminal){
+      area.innerHTML=`
+        <div class="phase-header">${p.title}</div>
+        <div class="terminal" style="margin-bottom:12px">
+          <div style="color:#cba6f7;margin-bottom:6px">${p.terminal.prompt}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="color:#a6e3a1">$ </span>
+            <input id="capTermIn" type="text" style="flex:1;background:transparent;border:none;color:#cdd6f4;font-family:monospace;font-size:.9rem;outline:none" placeholder="type command..." onkeydown="if(event.key==='Enter')window._rlmlCapTerm()">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="window._rlmlCapTerm()">Run</button>
+          <button class="btn" style="background:#555;color:#fff" onclick="document.getElementById('capTermIn').value='${p.terminal.hint}'">Hint</button>
+        </div>
+        <div id="capTermFb" style="margin-top:10px;min-height:20px"></div>
+      `;
+      setTimeout(()=>document.getElementById('capTermIn')&&document.getElementById('capTermIn').focus(),100);
+      window._rlmlCapTerm=()=>{
+        const val=(document.getElementById('capTermIn').value||'').trim();
+        const fb=document.getElementById('capTermFb');
+        const norm=s=>s.replace(/\s/g,'').toLowerCase();
+        if(norm(val).includes('fit') && norm(val).includes('x_train')){
+          fb.innerHTML='<span style="color:#a6e3a1">✓ model'+val+'</span>';
+          setTimeout(()=>{phaseIdx++;qIdx=0;renderPhase();},1200);
+        } else {
+          mistakes++;
+          fb.innerHTML=`<span style="color:#e0554a">✗ Try: <code>model${p.terminal.expected}</code></span>`;
+        }
+      };
+    } else {
+      const q=p.questions[qIdx];
+      area.innerHTML=`
+        <div class="phase-header">${p.title}</div>
+        ${p.desc?`<div class="explain-box" style="font-size:.85rem;margin-bottom:12px">${p.desc}</div>`:''}
+        <div class="bonus-card" style="border-color:#b8ddc8">
+          <p class="bonus-q">${q.q}</p>
+          ${q.opts.map((o,i)=>`<button class="bonus-option" onclick="window._rlmlCapQ(this,${i},${q.ans},'${q.exp.replace(/'/g,"\\'")}')">${o}</button>`).join('')}
+          <div id="capFb" style="display:none;margin-top:8px;padding:8px;border-radius:6px;font-size:.88rem"></div>
+        </div>
+        <div style="margin-top:8px;font-size:.82rem;color:var(--muted)">Phase ${phaseIdx+1}/${phases.length} · Question ${qIdx+1}/${p.questions.length}</div>
+      `;
+    }
+  }
+  window._rlmlCapQ=(btn,chosen,ans,exp)=>{
+    btn.closest('.bonus-card').querySelectorAll('.bonus-option').forEach(b=>b.disabled=true);
+    const fb=document.getElementById('capFb');
+    fb.style.display='block';
+    if(chosen===ans){btn.classList.add('correct');fb.style.background='rgba(45,122,79,.1)';fb.style.color='#2d7a4f';fb.innerHTML='✓ '+exp;}
+    else{btn.classList.add('wrong');btn.closest('.bonus-card').querySelectorAll('.bonus-option')[ans].classList.add('correct');mistakes++;fb.style.background='rgba(224,85,85,.1)';fb.style.color='#e0554a';fb.innerHTML='✗ '+exp;}
+    setTimeout(()=>{
+      qIdx++;
+      if(qIdx<phases[phaseIdx].questions.length) renderPhase();
+      else{phaseIdx++;qIdx=0;if(phaseIdx<phases.length)renderPhase();else finishMission();}
+    },2000);
+  };
+  function finishMission(){
+    const earned=rlmlAddModuleScore(mod.id,mod.base,mistakes);
+    const area=document.getElementById('rlmlCapArea');
+    area.innerHTML=`
+      <div class="explain-box" style="background:rgba(45,122,79,.08);border-color:#2d7a4f;text-align:center">
+        <h3 style="color:#2d7a4f">You shipped your first ML product! 🚀</h3>
+        <p>You've completed the full ML engineering lifecycle — from business problem to production deployment.</p>
+        <p style="font-size:1.3rem;font-weight:700;color:#2d7a4f">Earned: $${earned.toLocaleString()}</p>
+        ${mistakes===0?'<p style="color:#2d7a4f">🏆 First-try bonus applied!</p>':''}
+      </div>
+    `;
+    rlmlShowBonusQuestion(mod.id, earned, area, null);
+  }
+  render();
+};
+
+// ============================
+// REAL LIFE ML — SHOW END SCREEN
+// ============================
+function rlmlShowEndScreen(){
+  const e=rlmlState.earnings;
+  let rank,rankColor;
+  if(e<3000){rank='Intern';rankColor='#888';}
+  else if(e<6000){rank='Junior ML Engineer';rankColor='#6e8fde';}
+  else if(e<10000){rank='ML Engineer';rankColor='#4caf82';}
+  else if(e<16000){rank='Senior ML Engineer';rankColor='#f0a500';}
+  else if(e<20000){rank='ML Architect';rankColor='#e0554a';}
+  else{rank='Chief ML Officer';rankColor='#2d7a4f';}
+  const total=rlmlModules.reduce((s,m)=>s+(rlmlState.scores[m.id]?rlmlState.scores[m.id].final:0),0);
+  const rows=rlmlModules.map(m=>{
+    const s=rlmlState.scores[m.id];
+    if(!s) return `<tr><td>${m.icon} ${m.title}</td><td>—</td><td>—</td><td>—</td><td style="color:#aaa">Not played</td></tr>`;
+    return `<tr>
+      <td>${m.icon} ${m.title}</td>
+      <td>$${s.base}</td>
+      <td>${s.firstTry?'<span style="color:#2d7a4f">+50% ✓</span>':'0'}</td>
+      <td>${s.penalty>0?`<span style="color:#e0554a">-$${s.penalty}</span>`:'$0'}</td>
+      <td><strong>$${s.final.toLocaleString()}</strong></td>
+    </tr>`;
+  }).join('');
+  // Readiness report
+  const weak=rlmlModules.filter(m=>{const s=rlmlState.scores[m.id];return s&&s.penalty>0;}).map(m=>m.title);
+  const strong=rlmlModules.filter(m=>{const s=rlmlState.scores[m.id];return s&&s.firstTry;}).map(m=>m.title);
+  document.getElementById('rlmlEndContent').innerHTML=`
+    <div class="end-screen">
+      <h2 style="color:#2d7a4f;margin-bottom:4px">Mission Complete!</h2>
+      <div class="total-xp" style="color:#2d7a4f">$${e.toLocaleString()}</div>
+      <div class="rank-badge" style="background:linear-gradient(135deg,#2d7a4f,#4caf82)">${rank}</div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-val" style="color:#2d7a4f">${rlmlState.completed.length}/10</div><div class="stat-label">Missions Done</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:#2d7a4f">${rlmlState.bonusCorrect}</div><div class="stat-label">Bonus Correct</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:#e0554a">${rlmlState.totalMistakes}</div><div class="stat-label">Total Mistakes</div></div>
+      </div>
+      <table><thead><tr><th>Mission</th><th>Base</th><th>First Try</th><th>Penalty</th><th>Earned</th></tr></thead><tbody>${rows}</tbody></table>
+      ${strong.length?`<div class="explain-box" style="text-align:left;background:rgba(45,122,79,.08);border-color:#2d7a4f"><strong>Strengths:</strong><br>${strong.join(', ')}</div>`:''}
+      ${weak.length?`<div class="explain-box" style="text-align:left;background:rgba(224,85,85,.08);border-color:#e0554a"><strong>Review these areas:</strong><br>${weak.join(', ')}</div>`:''}
+      <div class="explain-box" style="text-align:left">
+        <strong>Next Steps — Open your terminal:</strong><br>
+        <code style="display:block;background:#1e1e2e;color:#cdd6f4;padding:10px 14px;border-radius:6px;margin:8px 0;font-size:.88rem">pip install torch scikit-learn pandas matplotlib</code>
+        You're ready to build real ML models!
+      </div>
+      <button class="btn" style="background:#2d7a4f;color:#fff;margin-top:8px" onclick="rlmlLaunchSim(rlmlModules[0].id)">Play Again</button>
+      <button class="btn" style="margin-top:8px;margin-left:8px" onclick="if(confirm('Reset all Real ML progress?')){localStorage.removeItem('rlml_earnings');localStorage.removeItem('rlml_done');localStorage.removeItem('rlml_scores');localStorage.removeItem('rlml_bonus_correct');localStorage.removeItem('rlml_total_mistakes');location.reload();}">Reset Progress</button>
+    </div>
+  `;
+}
+
+// ============================
 // INIT
 // ============================
 updateXP();
 updateMap();
+rlmlUpdateTopbar();
 </script>
 </body>
 </html>
